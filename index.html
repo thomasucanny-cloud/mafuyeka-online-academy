@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -8,6 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>MAFUYEKA ONLINE ACADEMY</title>
+
 <style>
 :root{font-family:Arial,sans-serif;color:#172033;background:#f3f6fb}
 *{box-sizing:border-box}
@@ -37,14 +39,24 @@ label{display:block;margin:12px 0 5px;font-weight:700}
 a{color:#1769aa}
 h2,h3{color:#12345a}
 .danger{background:#fbe4e4;color:#8a1d1d}
+.bankbox{background:#eef4fb;border:1px solid #d6e2f1;border-radius:10px;padding:16px;margin:14px 0}
+.bankbox p{margin:9px 0}
+.banknumber{font-size:22px;font-weight:bold;letter-spacing:1px;overflow-wrap:anywhere}
+.payment-status{font-weight:bold;padding:5px 9px;border-radius:6px;background:#fff0cc;color:#795000}
+.approved{background:#dff5e6;color:#155c32}
+.rejected{background:#ffe5e5;color:#8a1d1d}
 </style>
 </head>
+
 <body>
+
 <header>
 <h1>MAFUYEKA ONLINE ACADEMY</h1>
 <p>Mathematics &amp; Physical Sciences | Grades 10–12</p>
 </header>
+
 <main>
+
 <nav>
 <button class="active" data-tab="home">Home</button>
 <button data-tab="register">Register</button>
@@ -54,112 +66,219 @@ h2,h3{color:#12345a}
 <button data-tab="resources">Study resources</button>
 <button data-tab="admin">Admin</button>
 </nav>
+
 <div class="status row">
-<span>Install this academy on your phone from your browser menu when the website is hosted securely (HTTPS).</span>
+<span>Install this academy on your phone when the website is hosted securely.</span>
 <button id="installApp" type="button" class="hidden">Install app</button>
 </div>
+
+<!-- HOME -->
 <section id="home" class="active">
 <h2>Welcome</h2>
 <p>Online learning support for Mathematics and Physical Sciences.</p>
 <ul>
-<li>Grade 10 and 11: R200 per month</li>
+<li>Grade 10: R200 per month</li>
+<li>Grade 11: R200 per month</li>
 <li>Grade 12: R300 per month</li>
 <li>Study notes, video lessons and past question papers</li>
 </ul>
-<p class="note">Learner accounts and learning materials connect to the academy's Supabase project. An authorised adult administrator must configure and approve the service before real learner information is collected.</p>
+<p class="note">Learner accounts and learning materials connect to the academy's Supabase project.</p>
 <div id="connectionStatus" class="status">Checking Supabase connection…</div>
 </section>
+
+<!-- REGISTRATION -->
 <section id="register">
 <h2>Learner registration</h2>
-<p class="small">Use an email address and create a password. Email confirmation may be required.</p>
+<p class="small">Use an email address and create a password.</p>
+
 <form id="regForm">
 <label for="learner">Learner full name</label>
 <input required id="learner" autocomplete="name">
+
 <label for="username">Choose a username</label>
 <input required id="username" minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]+" autocomplete="username">
+
 <label for="email">Learner email</label>
 <input required type="email" id="email" autocomplete="email">
+
 <label for="password">Create password</label>
 <input required type="password" id="password" minlength="8" autocomplete="new-password">
+
 <label for="phone">Learner contact number</label>
-<input id="phone" type="tel" autocomplete="tel">
+<input id="phone" type="tel">
+
 <label for="guardian">Parent/guardian contact number</label>
 <input required id="guardian" type="tel">
+
 <label for="school">School name</label>
 <input required id="school">
+
 <label for="grade">Grade</label>
 <select id="grade">
-<option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+<option>Grade 10</option>
+<option>Grade 11</option>
+<option>Grade 12</option>
 </select>
+
 <label for="subject">Subjects</label>
 <select id="subject">
-<option>Mathematics</option><option>Physical Sciences</option><option>Both</option>
+<option>Mathematics</option>
+<option>Physical Sciences</option>
+<option>Both</option>
 </select>
+
 <button class="primary" type="submit">Create learner account</button>
 </form>
 <div id="regMsg" aria-live="polite"></div>
 </section>
+
+<!-- LOGIN -->
 <section id="account">
 <h2>Learner login</h2>
+
 <form id="loginForm">
 <label for="loginEmail">Email address</label>
-<input required type="email" id="loginEmail" autocomplete="username">
+<input required type="email" id="loginEmail">
+
 <label for="loginPassword">Password</label>
-<input required type="password" id="loginPassword" autocomplete="current-password">
+<input required type="password" id="loginPassword">
+
 <button class="primary" type="submit">Sign in</button>
 </form>
+
 <button id="resetPassword" type="button">Send password reset email</button>
 <div id="loginMsg" aria-live="polite"></div>
+
 <div id="sessionPanel" class="hidden">
 <p id="sessionInfo"></p>
 <button id="logout" type="button" class="danger">Sign out</button>
 </div>
 </section>
+
+<!-- FEES AND PAYMENTS -->
 <section id="fees">
-<h2>Fees &amp; EFT</h2>
-<ul><li>Grade 10: R200 monthly</li><li>Grade 11: R200 monthly</li><li>Grade 12: R300 monthly</li></ul>
-<p>
-<b>Bank:</b> TymeBank<br>
-<b>Account holder:</b> THOMAS MAFUYEKA<br>
-<b>Account type:</b> Savings<br>
-<b>Account number:</b> To be confirmed privately by the authorised adult administrator<br>
-<b>Payment reference:</b> Learner name and surname
-</p>
-<p class="note">Do not pay until the account details have been independently confirmed.</p>
+<h2>Fees &amp; EFT payments</h2>
+
+<h3>Monthly tuition fees</h3>
+<ul>
+<li>Grade 10: <strong>R200</strong></li>
+<li>Grade 11: <strong>R200</strong></li>
+<li>Grade 12: <strong>R300</strong></li>
+</ul>
+
+<h3>Banking details</h3>
+
+<div class="bankbox">
+<p><strong>Bank:</strong> TymeBank</p>
+<p><strong>Account holder:</strong> THOMAS MAFUYEKA</p>
+<p><strong>Account type:</strong> Savings</p>
+<p><strong>Account number:</strong></p>
+
+<div class="row">
+<span class="banknumber">51022608383</span>
+<button type="button" id="copyAccount">Copy number</button>
+</div>
+
+<p><strong>Branch code:</strong> 678910</p>
+<p><strong>Payment reference:</strong> Learner's full name</p>
+</div>
+
+<div id="copyMsg" class="small"></div>
+
+<div class="note">
+<strong>Important:</strong> Always use the learner's full name as the payment reference. Upload proof of payment after making your EFT payment.
+</div>
+
+<h3>Submit proof of payment</h3>
+
+<div id="paymentLoginNotice" class="status">
+Please sign in with your learner account to submit payment.
+</div>
+
+<form id="paymentForm" class="hidden">
+
+<label>Learner name</label>
+<input id="paymentLearnerName" readonly>
+
+<label>Registered grade</label>
+<input id="paymentGrade" readonly>
+
+<label>Monthly fee</label>
+<input id="paymentAmount" readonly>
+
+<label for="paymentPeriod">Payment month</label>
+<input id="paymentPeriod" placeholder="e.g. January 2027" required maxlength="40">
+
+<label for="paymentFile">Upload proof of payment</label>
+<input id="paymentFile" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required>
+
+<p class="small">Accepted files: PDF, JPG and PNG. Maximum file size: 8 MB.</p>
+
+<button type="submit" class="primary" id="submitPayment">Submit payment proof</button>
+</form>
+
+<div id="paymentMsg" aria-live="polite"></div>
+
+<h3>My payment history</h3>
+<div id="myPayments" class="status">Sign in to view your payment history.</div>
 </section>
+
+<!-- LIVE LESSONS -->
 <section id="lessons">
 <h2>Live lessons</h2>
 <p>Live class links will be posted here by the academy administrator.</p>
 <div id="liveLessonContent" class="status">Sign in to view any published lesson information.</div>
 </section>
+
+<!-- RESOURCES -->
 <section id="resources">
 <h2>Study resources</h2>
 <p class="small">Sign in to view published resources for your registered grade.</p>
 <div id="resourceStatus" class="status">Please sign in to load resources.</div>
 <div id="resourceList"></div>
 </section>
+
+<!-- ADMIN -->
 <section id="admin">
 <h2>Administrator dashboard</h2>
-<p class="note">Administrator sign-in is separate from learner sign-in. Only an account with the admin role can open the dashboard.</p>
+
+<p class="note">Only an authorised administrator account can open the dashboard.</p>
+
 <form id="adminLoginForm">
 <label for="adminEmail">Administrator email</label>
-<input id="adminEmail" type="email" autocomplete="username" required>
+<input id="adminEmail" type="email" required>
+
 <label for="adminPassword">Administrator password</label>
-<input id="adminPassword" type="password" autocomplete="current-password" required>
+<input id="adminPassword" type="password" required>
+
 <button class="primary" type="submit">Administrator sign in</button>
 </form>
+
 <div id="adminLoginMsg" aria-live="polite"></div>
 <div id="adminGate" class="status">Please sign in with your authorised administrator account.</div>
+
 <div id="adminPanel" class="hidden">
+
 <h3>Learner overview</h3>
 <div id="learnerCount" class="status">Loading registered learners…</div>
 <div id="learnerList"></div>
+
+<div class="row">
+<h3>Payment management</h3>
+<button type="button" id="refreshPayments">Refresh payments</button>
+</div>
+
+<div id="adminPaymentList" class="status">Loading payments…</div>
+
 <h3>Upload learning materials</h3>
+
 <form id="uploadForm">
 <label for="materialTitle">Title</label>
 <input id="materialTitle" required>
+
 <label for="materialDescription">Description (optional)</label>
 <input id="materialDescription">
+
 <label for="materialGrade">Choose grade</label>
 <select id="materialGrade" required>
 <option value="">Select a grade</option>
@@ -167,31 +286,43 @@ h2,h3{color:#12345a}
 <option value="Grade 11">Grade 11</option>
 <option value="Grade 12">Grade 12</option>
 </select>
+
 <label for="materialCategory">Category</label>
 <select id="materialCategory">
 <option value="notes">Study notes</option>
 <option value="videos">Video lessons</option>
 <option value="past_papers">Past papers / memorandums</option>
 </select>
+
 <label for="materialFiles">Choose one or more files</label>
 <input id="materialFiles" type="file" multiple required>
+
 <button class="primary" type="submit">Upload selected files</button>
 </form>
+
 <div id="uploadMsg" aria-live="polite"></div>
+
 <h3>Manage published resources</h3>
 <div id="adminResourceList"></div>
+
 </div>
 </section>
-<p class="small">Privacy and safety: use adult-managed hosting, obtain parent/guardian consent before collecting learner information, and never publish secret keys in this HTML file.</p>
+
+<p class="small">
+Privacy and safety: protect learner information and payment records. Never publish secret keys in this HTML file.
+</p>
+
 </main>
 
 <script type="module">
+
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 const SUPABASE_URL = 'https://zoetesosslcnswgmaxxa.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_A5miVkoN-kYLleDUHqVTUw_iaOaY9Ge';
-const supabaseConfigured = !SUPABASE_PUBLISHABLE_KEY.startsWith('PASTE_');
-const supabase = supabaseConfigured ? createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
+
+const supabase = createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+
 const $ = id => document.getElementById(id);
 
 let currentUser = null;
@@ -199,509 +330,905 @@ let currentProfile = null;
 let adminRefreshInProgress = false;
 let learnerOverviewRequest = 0;
 
-document.querySelectorAll('nav button').forEach(button => {
-  button.addEventListener('click', () => {
-    document.querySelectorAll('nav button').forEach(item => item.classList.remove('active'));
-    document.querySelectorAll('main section').forEach(item => item.classList.remove('active'));
-    button.classList.add('active');
-    $(button.dataset.tab).classList.add('active');
-    if (button.dataset.tab === 'resources') loadResources();
-    if (button.dataset.tab === 'admin') refreshAdmin();
-  });
-});
+const PAYMENT_BUCKET = 'academy-payment-proofs';
 
-function showMessage(id, message, type = '') {
-  const element = $(id);
-  element.textContent = message;
-  element.className = 'status' + (type ? ' ' + type : '');
+function showMessage(id,message,type='') {
+ const el = $(id);
+ el.textContent = message;
+ el.className = 'status' + (type ? ' '+type : '');
+}
+
+function normaliseGrade(value) {
+ if(value == null) return '';
+ const match = String(value).trim().match(/10|11|12/);
+ return match ? `Grade ${match[0]}` : '';
+}
+
+function feeForGrade(grade) {
+ const g = normaliseGrade(grade);
+ if(g === 'Grade 12') return 300;
+ if(g === 'Grade 10' || g === 'Grade 11') return 200;
+ return 0;
 }
 
 function cleanFileName(name) {
-  return name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+ return name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,120);
 }
 
-function makeStoragePath(userId, file) {
-  return `${userId}/${Date.now()}-${crypto.randomUUID()}-${cleanFileName(file.name)}`;
+function makeStoragePath(userId,file) {
+ return `${userId}/${Date.now()}-${crypto.randomUUID()}-${cleanFileName(file.name)}`;
 }
 
 function openTab(name) {
-  document.querySelector(`nav button[data-tab="${name}"]`).click();
+ document.querySelector(`nav button[data-tab="${name}"]`).click();
 }
+
+/* NAVIGATION */
+
+document.querySelectorAll('nav button').forEach(button => {
+ button.addEventListener('click',() => {
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
+
+  button.classList.add('active');
+  $(button.dataset.tab).classList.add('active');
+
+  if(button.dataset.tab === 'resources') loadResources();
+  if(button.dataset.tab === 'admin') refreshAdmin();
+  if(button.dataset.tab === 'fees') loadMyPayments();
+ });
+});
+
+/* ACCOUNT PROFILE */
 
 async function getProfile(user) {
-  const { data, error } = await supabase.from('profiles')
-    .select('id, full_name, username, role, grade')
-    .eq('id', user.id)
-    .maybeSingle();
-  if (error) throw error;
-  return data;
-}
+ const {data,error} = await supabase.from('profiles')
+  .select('id,full_name,username,role,grade')
+  .eq('id',user.id)
+  .maybeSingle();
 
-async function refreshSession() {
-  if (!supabaseConfigured) {
-    showMessage('connectionStatus', 'Supabase publishable key is missing.', 'error');
-    return;
-  }
-  const { data: { session }, error } = await supabase.auth.getSession();
-  if (error) showMessage('connectionStatus', error.message, 'error');
-  else showMessage('connectionStatus', 'Supabase connection ready.', 'ok');
-
-  currentUser = session?.user ?? null;
-  currentProfile = currentUser ? await getProfile(currentUser).catch(() => null) : null;
-  updateSessionUI();
+ if(error) throw error;
+ return data;
 }
 
 function updateSessionUI() {
-  const panel = $('sessionPanel');
-  if (currentUser) {
-    panel.classList.remove('hidden');
-    $('sessionInfo').textContent =
-      `Signed in as ${currentProfile?.full_name || currentUser.email || 'user'}${currentProfile?.username ? ` (@${currentProfile.username})` : ''}.`;
-  } else {
-    panel.classList.add('hidden');
-    $('sessionInfo').textContent = '';
-  }
-  refreshAdmin();
+ if(currentUser) {
+  $('sessionPanel').classList.remove('hidden');
+  $('sessionInfo').textContent =
+   `Signed in as ${currentProfile?.full_name || currentUser.email}.`;
+ } else {
+  $('sessionPanel').classList.add('hidden');
+  $('sessionInfo').textContent = '';
+ }
+
+ updatePaymentUI();
+ refreshAdmin();
 }
 
-$('regForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (!supabaseConfigured) return showMessage('regMsg', 'Supabase is not configured.', 'error');
+function updatePaymentUI() {
+ const form = $('paymentForm');
+ const notice = $('paymentLoginNotice');
 
-  const email = $('email').value.trim().toLowerCase();
-  const username = $('username').value.trim().toLowerCase();
-  const password = $('password').value;
-  const metadata = {
-    full_name: $('learner').value.trim(),
-    username,
-    school: $('school').value.trim(),
-    guardian_phone: $('guardian').value.trim(),
-    learner_phone: $('phone').value.trim(),
-    grade: $('grade').value,
-    subjects: $('subject').value
-  };
+ if(!currentUser || currentProfile?.role !== 'learner') {
+  form.classList.add('hidden');
+  notice.classList.remove('hidden');
 
-  const button = event.submitter;
-  button.disabled = true;
-  try {
-    const { data, error } = await supabase.auth.signUp({
-      email, password, options: { data: metadata }
-    });
-    if (error) throw error;
-    const message = data.session
-      ? `Account created. Your username is ${username}. You are signed in.`
-      : `Registration submitted. Check ${email} for the confirmation email.`;
-    showMessage('regMsg', message, 'ok');
-    $('regForm').reset();
-    await refreshSession();
-  } catch (error) {
-    showMessage('regMsg', error.message || 'Registration failed.', 'error');
-  } finally {
-    button.disabled = false;
-  }
+  notice.textContent = !currentUser
+   ? 'Please sign in with your learner account to submit payment.'
+   : 'Payment submissions are available to learner accounts.';
+  return;
+ }
+
+ const amount = feeForGrade(currentProfile.grade);
+
+ $('paymentLearnerName').value = currentProfile.full_name || '';
+ $('paymentGrade').value = normaliseGrade(currentProfile.grade) || 'Grade not assigned';
+ $('paymentAmount').value = amount ? `R${amount}` : 'Contact administrator';
+
+ form.classList.remove('hidden');
+ notice.classList.add('hidden');
+}
+
+/* REGISTRATION */
+
+$('regForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+
+ const email = $('email').value.trim().toLowerCase();
+ const username = $('username').value.trim().toLowerCase();
+
+ const metadata = {
+  full_name:$('learner').value.trim(),
+  username,
+  school:$('school').value.trim(),
+  guardian_phone:$('guardian').value.trim(),
+  learner_phone:$('phone').value.trim(),
+  grade:$('grade').value,
+  subjects:$('subject').value
+ };
+
+ const button = event.submitter;
+ button.disabled = true;
+
+ try {
+  const {data,error} = await supabase.auth.signUp({
+   email,
+   password:$('password').value,
+   options:{data:metadata}
+  });
+
+  if(error) throw error;
+
+  showMessage('regMsg',
+   data.session
+    ? 'Account created successfully.'
+    : `Registration submitted. Check ${email} for confirmation.`,
+   'ok');
+
+  $('regForm').reset();
+
+ } catch(error) {
+  showMessage('regMsg',error.message,'error');
+ } finally {
+  button.disabled = false;
+ }
 });
 
-$('adminLoginForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (!supabaseConfigured) return showMessage('adminLoginMsg', 'Supabase is not configured.', 'error');
+/* LEARNER LOGIN */
 
-  const button = $('adminLoginForm').querySelector('button[type="submit"]');
-  button.disabled = true;
-  try {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: $('adminEmail').value.trim(),
-      password: $('adminPassword').value
-    });
-    if (error) throw error;
+$('loginForm').addEventListener('submit',async event=>{
+ event.preventDefault();
 
-    currentUser = data.user;
-    currentProfile = await getProfile(currentUser);
-    if (currentProfile?.role !== 'admin') {
-      await supabase.auth.signOut();
-      currentUser = null;
-      currentProfile = null;
-      updateSessionUI();
-      throw new Error('This account does not have administrator permissions.');
-    }
+ try {
+  const {data,error} = await supabase.auth.signInWithPassword({
+   email:$('loginEmail').value.trim(),
+   password:$('loginPassword').value
+  });
 
-    updateSessionUI();
-    $('adminPanel').classList.remove('hidden');
-    $('adminGate').textContent =
-      `Administrator access confirmed for ${currentProfile.full_name || currentUser.email}.`;
-    await refreshAdmin();
-    showMessage('adminLoginMsg', 'Administrator signed in successfully.', 'ok');
-  } catch (error) {
-    showMessage('adminLoginMsg', error.message || 'Administrator sign-in failed.', 'error');
-  } finally {
-    button.disabled = false;
-  }
-});
+  if(error) throw error;
 
-$('loginForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (!supabaseConfigured) return showMessage('loginMsg', 'Supabase is not configured.', 'error');
-  try {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: $('loginEmail').value.trim(),
-      password: $('loginPassword').value
-    });
-    if (error) throw error;
-    currentUser = data.user;
-    currentProfile = await getProfile(currentUser);
-    showMessage('loginMsg', 'Signed in successfully.', 'ok');
-    updateSessionUI();
-    await loadResources();
-    openTab('resources');
-  } catch (error) {
-    showMessage('loginMsg', error.message || 'Login failed.', 'error');
-  }
-});
+  currentUser = data.user;
+  currentProfile = await getProfile(currentUser);
 
-$('resetPassword').addEventListener('click', async () => {
-  if (!supabaseConfigured) return showMessage('loginMsg', 'Supabase is not configured.', 'error');
-  const email = $('loginEmail').value.trim();
-  if (!email) return showMessage('loginMsg', 'Enter your email address first.', 'error');
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
-  showMessage('loginMsg',
-    error ? error.message : 'If the email is registered, a password reset message will be sent.',
-    error ? 'error' : 'ok');
-});
+  showMessage('loginMsg','Signed in successfully.','ok');
 
-$('logout').addEventListener('click', async () => {
-  const { error } = await supabase.auth.signOut();
-  if (error) showMessage('loginMsg', error.message, 'error');
-  currentUser = null;
-  currentProfile = null;
   updateSessionUI();
-  $('resourceList').replaceChildren();
-  showMessage('resourceStatus', 'Please sign in to load resources.');
+  await loadResources();
+  openTab('resources');
+
+ } catch(error) {
+  showMessage('loginMsg',error.message,'error');
+ }
 });
 
-// NORMALISE GRADE VALUES
-function normaliseGrade(value) {
-  if (value == null) return '';
-  const match = String(value).trim().match(/10|11|12/);
-  return match ? `Grade ${match[0]}` : '';
-}
+$('resetPassword').addEventListener('click',async()=>{
+ const email = $('loginEmail').value.trim();
 
-// FETCH PUBLISHED MATERIALS
-async function fetchMaterials(grade = null) {
-  let query = supabase.from('learning_materials')
-    .select('id,title,description,grade,category,storage_path,created_at')
-    .eq('is_published', true);
-  if (grade) query = query.eq('grade', grade);
-  const { data, error } = await query.order('created_at', { ascending: false });
-  if (error) throw error;
-  return data || [];
-}
+ if(!email) return showMessage('loginMsg','Enter your email first.','error');
 
-// DISPLAY MATERIALS
-function renderMaterials(target, materials, adminMode = false) {
-  target.replaceChildren();
-  if (!materials.length) {
-    target.textContent = 'No published resources yet.';
-    return;
-  }
+ const {error} = await supabase.auth.resetPasswordForEmail(email);
 
-  materials.forEach(material => {
-    const item = document.createElement('div');
-    item.className = 'item';
-    const details = document.createElement('div');
-    const title = document.createElement('strong');
-    title.textContent = material.title;
-    const description = document.createElement('div');
-    description.className = 'small';
-    description.textContent =
-      `${material.grade || 'Grade not set'} • ${String(material.category || '').replace('_', ' ')}${material.description ? ' — ' + material.description : ''}`;
-    details.append(title, description);
+ showMessage('loginMsg',
+  error ? error.message : 'Password reset email requested.',
+  error ? 'error' : 'ok');
+});
 
-    const actions = document.createElement('div');
-    actions.className = 'row';
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.textContent = 'Open';
-    open.addEventListener('click', async () => {
-      const { data, error } = await supabase.storage
-        .from('academy-materials')
-        .createSignedUrl(material.storage_path, 60);
-      if (error) return showMessage(adminMode ? 'uploadMsg' : 'resourceStatus', error.message, 'error');
-      window.open(data.signedUrl, '_blank', 'noopener');
-    });
-    actions.append(open);
+/* LOGOUT */
 
-    if (adminMode) {
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.textContent = 'Delete';
-      remove.className = 'danger';
-      remove.addEventListener('click', async () => {
-        if (!confirm(`Delete "${material.title}" and its stored file?`)) return;
-        const { error: storageError } = await supabase.storage
-          .from('academy-materials').remove([material.storage_path]);
-        if (storageError) return showMessage('uploadMsg', storageError.message, 'error');
+$('logout').addEventListener('click',async()=>{
+ const {error} = await supabase.auth.signOut();
 
-        const { error: rowError } = await supabase.from('learning_materials')
-          .delete().eq('id', material.id);
-        if (rowError) return showMessage('uploadMsg', rowError.message, 'error');
+ if(error) showMessage('loginMsg',error.message,'error');
 
-        showMessage('uploadMsg', 'Resource deleted.', 'ok');
-        await refreshAdmin();
-        await loadResources();
-      });
-      actions.append(remove);
-    }
-    item.append(details, actions);
-    target.append(item);
+ currentUser = null;
+ currentProfile = null;
+
+ updateSessionUI();
+
+ $('resourceList').replaceChildren();
+ $('myPayments').textContent = 'Please sign in to view payments.';
+ showMessage('resourceStatus','Please sign in to load resources.');
+ showMessage('paymentMsg','');
+ openTab('home');
+});
+
+/* ADMIN LOGIN */
+
+$('adminLoginForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+
+ const button = event.submitter;
+ button.disabled = true;
+
+ try {
+  const {data,error} = await supabase.auth.signInWithPassword({
+   email:$('adminEmail').value.trim(),
+   password:$('adminPassword').value
   });
+
+  if(error) throw error;
+
+  const profile = await getProfile(data.user);
+
+  if(profile?.role !== 'admin') {
+   await supabase.auth.signOut();
+   throw new Error('This account does not have administrator permissions.');
+  }
+
+  currentUser = data.user;
+  currentProfile = profile;
+
+  $('adminPanel').classList.remove('hidden');
+
+  $('adminGate').textContent =
+   `Administrator access confirmed for ${profile.full_name || currentUser.email}.`;
+
+  showMessage('adminLoginMsg','Administrator signed in successfully.','ok');
+
+  updateSessionUI();
+  await refreshAdmin();
+
+ } catch(error) {
+  showMessage('adminLoginMsg',error.message,'error');
+ } finally {
+  button.disabled = false;
+ }
+});
+
+/* PAYMENT ACCOUNT COPY */
+
+$('copyAccount').addEventListener('click',async()=>{
+ try {
+  await navigator.clipboard.writeText('51022608383');
+  $('copyMsg').textContent = 'Account number copied.';
+ } catch {
+  $('copyMsg').textContent = 'Copy unavailable. Please select the account number manually.';
+ }
+});
+
+/* SUBMIT PAYMENT PROOF */
+
+$('paymentForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+
+ if(!currentUser || currentProfile?.role !== 'learner') {
+  return showMessage('paymentMsg','Please sign in with your learner account.','error');
+ }
+
+ const grade = normaliseGrade(currentProfile.grade);
+ const amount = feeForGrade(grade);
+ const file = $('paymentFile').files[0];
+ const period = $('paymentPeriod').value.trim();
+
+ if(!amount) {
+  return showMessage('paymentMsg','Your grade is not assigned correctly. Contact the administrator.','error');
+ }
+
+ if(!file) {
+  return showMessage('paymentMsg','Please choose your payment proof.','error');
+ }
+
+ if(file.size > 8*1024*1024) {
+  return showMessage('paymentMsg','File exceeds the 8 MB limit.','error');
+ }
+
+ const allowedTypes = ['application/pdf','image/jpeg','image/png'];
+
+ if(!allowedTypes.includes(file.type)) {
+  return showMessage('paymentMsg','Only PDF, JPG and PNG files are accepted.','error');
+ }
+
+ const button = $('submitPayment');
+ button.disabled = true;
+
+ let uploadedPath = null;
+
+ try {
+  const path = makeStoragePath(currentUser.id,file);
+
+  const {error:uploadError} = await supabase.storage
+   .from(PAYMENT_BUCKET)
+   .upload(path,file,{upsert:false});
+
+  if(uploadError) throw uploadError;
+
+  uploadedPath = path;
+
+  const {error:insertError} = await supabase
+   .from('payment_submissions')
+   .insert({
+    learner_id:currentUser.id,
+    learner_name:currentProfile.full_name,
+    grade,
+    amount,
+    storage_path:path,
+    status:'Pending',
+    admin_note:period
+   });
+
+  if(insertError) throw insertError;
+
+  showMessage('paymentMsg','Payment proof submitted successfully. Your payment is awaiting administrator review.','ok');
+
+  $('paymentForm').reset();
+  updatePaymentUI();
+
+  await loadMyPayments();
+
+ } catch(error) {
+  if(uploadedPath) {
+   await supabase.storage.from(PAYMENT_BUCKET).remove([uploadedPath]);
+  }
+
+  showMessage('paymentMsg',`Payment submission failed: ${error.message}`,'error');
+
+ } finally {
+  button.disabled = false;
+ }
+});
+
+/* LEARNER PAYMENT HISTORY */
+
+async function loadMyPayments() {
+ if(!currentUser || currentProfile?.role !== 'learner') {
+  $('myPayments').textContent = 'Sign in with your learner account to view payment history.';
+  return;
+ }
+
+ $('myPayments').textContent = 'Loading payment history…';
+
+ try {
+  const {data,error} = await supabase
+   .from('payment_submissions')
+   .select('id,amount,grade,status,admin_note,created_at')
+   .eq('learner_id',currentUser.id)
+   .order('created_at',{ascending:false});
+
+  if(error) throw error;
+
+  const target = $('myPayments');
+  target.replaceChildren();
+
+  if(!data?.length) {
+   target.textContent = 'No payment submissions yet.';
+   return;
+  }
+
+  data.forEach(payment=>{
+   const item = document.createElement('div');
+   item.className = 'item';
+
+   const details = document.createElement('div');
+
+   const name = document.createElement('strong');
+   name.textContent = `R${payment.amount}`;
+
+   const info = document.createElement('div');
+   info.className = 'small';
+   info.textContent =
+    `${payment.grade} • ${payment.admin_note || 'Payment'} • ${new Date(payment.created_at).toLocaleDateString()}`;
+
+   const status = document.createElement('div');
+   status.className = 'payment-status';
+
+   if(payment.status === 'Approved') status.classList.add('approved');
+   if(payment.status === 'Rejected') status.classList.add('rejected');
+
+   status.textContent = payment.status;
+
+   details.append(name,info,status);
+   item.append(details);
+   target.append(item);
+  });
+
+ } catch(error) {
+  $('myPayments').textContent = `Could not load payments: ${error.message}`;
+ }
 }
 
-// LEARNERS ONLY SEE THEIR OWN GRADE
-async function loadResources() {
-  if (!supabaseConfigured) return showMessage('resourceStatus', 'Supabase is not configured.', 'error');
-  if (!currentUser) {
-    $('resourceList').replaceChildren();
-    return showMessage('resourceStatus', 'Please sign in to view resources.');
+/* ADMIN PAYMENT MANAGEMENT */
+
+async function loadAdminPayments() {
+ if(currentProfile?.role !== 'admin') return;
+
+ const target = $('adminPaymentList');
+ target.textContent = 'Loading payment submissions…';
+
+ try {
+  const {data,error} = await supabase
+   .from('payment_submissions')
+   .select('*')
+   .order('created_at',{ascending:false});
+
+  if(error) throw error;
+
+  target.replaceChildren();
+
+  if(!data?.length) {
+   target.textContent = 'No payment submissions received yet.';
+   return;
   }
 
-  try {
-    currentProfile = await getProfile(currentUser);
-    if (!currentProfile) {
-      $('resourceList').replaceChildren();
-      return showMessage('resourceStatus', 'Your learner profile could not be found. Contact the administrator.', 'error');
-    }
+  data.forEach(payment=>{
+   const item = document.createElement('div');
+   item.className = 'item';
+   item.style.display = 'block';
 
-    let materials;
-    if (currentProfile.role === 'learner') {
-      const learnerGrade = normaliseGrade(currentProfile.grade);
-      if (!learnerGrade) {
-        $('resourceList').replaceChildren();
-        return showMessage('resourceStatus', 'Your grade is not assigned to your profile. Please contact the administrator.', 'error');
-      }
-      materials = await fetchMaterials(learnerGrade);
-      showMessage('resourceStatus', `Showing published resources for ${learnerGrade}.`, 'ok');
-    } else if (currentProfile.role === 'admin') {
-      materials = await fetchMaterials();
-      showMessage('resourceStatus', 'Administrator view: all published resources.', 'ok');
-    } else {
-      $('resourceList').replaceChildren();
-      return showMessage('resourceStatus', 'This account does not have permission to view resources.', 'error');
-    }
-    renderMaterials($('resourceList'), materials);
-  } catch (error) {
-    showMessage('resourceStatus', error.message, 'error');
-  }
+   const name = document.createElement('strong');
+   name.textContent = payment.learner_name || 'Learner';
+
+   const info = document.createElement('p');
+   info.className = 'small';
+   info.textContent =
+    `${payment.grade} • R${payment.amount} • ${payment.admin_note || 'Payment'} • ${new Date(payment.created_at).toLocaleString()}`;
+
+   const status = document.createElement('p');
+   status.className = 'payment-status';
+   status.textContent = payment.status;
+
+   if(payment.status === 'Approved') status.classList.add('approved');
+   if(payment.status === 'Rejected') status.classList.add('rejected');
+
+   const actions = document.createElement('div');
+   actions.className = 'row';
+
+   const view = document.createElement('button');
+   view.type = 'button';
+   view.textContent = 'View proof';
+
+   view.addEventListener('click',async()=>{
+    const {data,error} = await supabase.storage
+     .from(PAYMENT_BUCKET)
+     .createSignedUrl(payment.storage_path,60);
+
+    if(error) return alert(error.message);
+
+    window.open(data.signedUrl,'_blank','noopener');
+   });
+
+   const approve = document.createElement('button');
+   approve.type = 'button';
+   approve.className = 'primary';
+   approve.textContent = 'Approve';
+
+   approve.addEventListener('click',()=>updatePaymentStatus(payment.id,'Approved'));
+
+   const reject = document.createElement('button');
+   reject.type = 'button';
+   reject.className = 'danger';
+   reject.textContent = 'Reject';
+
+   reject.addEventListener('click',()=>updatePaymentStatus(payment.id,'Rejected'));
+
+   actions.append(view,approve,reject);
+   item.append(name,info,status,actions);
+   target.append(item);
+  });
+
+ } catch(error) {
+  target.textContent = `Could not load payments: ${error.message}`;
+ }
 }
 
-// ADMIN LEARNER OVERVIEW — SAFE AGAINST OVERLAPPING LOADS
-async function loadLearnerOverview() {
-  const requestId = ++learnerOverviewRequest;
-  const countBox = $('learnerCount');
-  const listBox = $('learnerList');
+async function updatePaymentStatus(paymentId,newStatus) {
+ if(currentProfile?.role !== 'admin') {
+  return alert('Administrator permission required.');
+ }
 
-  countBox.textContent = 'Loading registered learners…';
+ const confirmed = confirm(`Mark this payment as ${newStatus}?`);
+ if(!confirmed) return;
 
-  try {
-    const { data, error } = await supabase.from('profiles')
-      .select('id, full_name, username, grade, school_name, created_at, role')
-      .eq('role', 'learner')
-      .order('full_name', { ascending: true });
-    if (error) throw error;
+ try {
+  const {error} = await supabase
+   .from('payment_submissions')
+   .update({
+    status:newStatus,
+    reviewed_at:new Date().toISOString(),
+    reviewed_by:currentUser.id
+   })
+   .eq('id',paymentId);
 
-    // Ignore an older request if a newer dashboard refresh has started.
-    if (requestId !== learnerOverviewRequest) return;
+  if(error) throw error;
 
-    // Deduplicate repeated rows by profile ID.
-    const learners = Array.from(
-      new Map((data || []).map(learner => [learner.id, learner])).values()
-    );
+  await loadAdminPayments();
 
-    const gradeCounts = ['10', '11', '12'].map(g =>
-      `Grade ${g}: ${learners.filter(x => normaliseGrade(x.grade) === `Grade ${g}`).length}`
-    ).join(' • ');
-
-    countBox.textContent = `Registered learners: ${learners.length} | ${gradeCounts}`;
-    countBox.className = 'status';
-
-    const fragment = document.createDocumentFragment();
-
-    if (!learners.length) {
-      const empty = document.createElement('div');
-      empty.textContent = 'No learner profiles are visible yet.';
-      fragment.append(empty);
-    } else {
-      learners.forEach(learner => {
-        const item = document.createElement('div');
-        item.className = 'item';
-        const details = document.createElement('div');
-
-        const name = document.createElement('strong');
-        name.textContent = learner.full_name || 'Name not provided';
-
-        const username = document.createElement('div');
-        username.className = 'small';
-        username.textContent =
-          `${learner.username ? '@' + learner.username + ' • ' : ''}` +
-          `${normaliseGrade(learner.grade) || 'Grade not set'}` +
-          `${learner.school_name ? ' • ' + learner.school_name : ''}`;
-
-        details.append(name, username);
-        item.append(details);
-        fragment.append(item);
-      });
-    }
-
-    // One atomic replacement: never append onto an existing learner list.
-    if (requestId === learnerOverviewRequest) {
-      listBox.replaceChildren(fragment);
-    }
-  } catch (error) {
-    if (requestId !== learnerOverviewRequest) return;
-    countBox.textContent = `Could not load learner list: ${error.message}`;
-    countBox.className = 'status error';
-    listBox.replaceChildren();
-  }
+ } catch(error) {
+  alert(`Could not update payment: ${error.message}`);
+ }
 }
 
-// ADMIN DASHBOARD
-async function refreshAdmin() {
-  if (!supabaseConfigured || !currentUser) {
-    $('adminGate').textContent = 'Sign in with an authorised administrator account.';
-    $('adminPanel').classList.add('hidden');
-    return;
-  }
+$('refreshPayments').addEventListener('click',loadAdminPayments);
 
-  if (adminRefreshInProgress) return;
-  adminRefreshInProgress = true;
+/* LEARNING MATERIALS */
 
-  try {
-    const userBeingChecked = currentUser;
-    currentProfile = await getProfile(userBeingChecked);
+async function fetchMaterials(grade=null) {
+ let query = supabase.from('learning_materials')
+  .select('id,title,description,grade,category,storage_path,created_at')
+  .eq('is_published',true);
 
-    // Do not display results for an account that has since signed out.
-    if (!currentUser || currentUser.id !== userBeingChecked.id) return;
+ if(grade) query=query.eq('grade',grade);
 
-    if (currentProfile?.role !== 'admin') {
-      $('adminGate').textContent = 'This account does not have administrator permissions.';
-      $('adminPanel').classList.add('hidden');
-      return;
-    }
+ const {data,error} = await query.order('created_at',{ascending:false});
 
-    $('adminGate').textContent =
-      `Administrator access confirmed for ${currentProfile.full_name || currentUser.email}.`;
-    $('adminPanel').classList.remove('hidden');
-
-    await loadLearnerOverview();
-
-    const { data, error } = await supabase.from('learning_materials')
-      .select('id,title,description,grade,category,storage_path,created_at,is_published')
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-
-    if (currentUser && currentUser.id === userBeingChecked.id) {
-      renderMaterials($('adminResourceList'), data || [], true);
-    }
-  } catch (error) {
-    $('adminGate').textContent = `Could not verify administrator access: ${error.message}`;
-    $('adminPanel').classList.add('hidden');
-  } finally {
-    adminRefreshInProgress = false;
-  }
+ if(error) throw error;
+ return data || [];
 }
 
-// UPLOAD MATERIALS
-$('uploadForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (!currentUser || currentProfile?.role !== 'admin') {
-    return showMessage('uploadMsg', 'Administrator access is required.', 'error');
-  }
+function renderMaterials(target,materials,adminMode=false) {
+ target.replaceChildren();
 
-  const files = Array.from($('materialFiles').files);
-  const grade = $('materialGrade').value;
-  if (!grade) return showMessage('uploadMsg', 'Choose the grade for these materials.', 'error');
-  if (!files.length) return showMessage('uploadMsg', 'Choose at least one file.', 'error');
+ if(!materials.length) {
+  target.textContent='No published resources yet.';
+  return;
+ }
 
-  const submit = event.submitter;
-  submit.disabled = true;
-  let uploaded = 0;
+ materials.forEach(material=>{
+  const item=document.createElement('div');
+  item.className='item';
 
-  try {
-    for (const file of files) {
-      const path = makeStoragePath(currentUser.id, file);
-      const { error: storageError } = await supabase.storage
-        .from('academy-materials').upload(path, file, { upsert: false });
-      if (storageError) throw storageError;
+  const details=document.createElement('div');
 
-      const { error: rowError } = await supabase.from('learning_materials').insert({
-        title: files.length === 1
-          ? $('materialTitle').value.trim()
-          : `${$('materialTitle').value.trim()} — ${file.name}`,
-        description: $('materialDescription').value.trim() || null,
-        grade,
-        category: $('materialCategory').value,
-        storage_path: path,
-        uploaded_by: currentUser.id,
-        is_published: true
-      });
+  const title=document.createElement('strong');
+  title.textContent=material.title;
 
-      if (rowError) {
-        await supabase.storage.from('academy-materials').remove([path]);
-        throw rowError;
-      }
-      uploaded++;
-    }
+  const description=document.createElement('div');
+  description.className='small';
+  description.textContent=
+   `${material.grade || 'Grade not set'} • ${material.category || ''}${material.description ? ' — '+material.description : ''}`;
 
-    showMessage('uploadMsg', `${uploaded} file(s) uploaded successfully for ${grade}.`, 'ok');
-    $('uploadForm').reset();
+  details.append(title,description);
+
+  const actions=document.createElement('div');
+  actions.className='row';
+
+  const open=document.createElement('button');
+  open.type='button';
+  open.textContent='Open';
+
+  open.addEventListener('click',async()=>{
+   const {data,error}=await supabase.storage
+    .from('academy-materials')
+    .createSignedUrl(material.storage_path,60);
+
+   if(error) return alert(error.message);
+
+   window.open(data.signedUrl,'_blank','noopener');
+  });
+
+  actions.append(open);
+
+  if(adminMode) {
+   const remove=document.createElement('button');
+   remove.type='button';
+   remove.textContent='Delete';
+   remove.className='danger';
+
+   remove.addEventListener('click',async()=>{
+    if(!confirm(`Delete "${material.title}"?`)) return;
+
+    const {error:storageError}=await supabase.storage
+     .from('academy-materials').remove([material.storage_path]);
+
+    if(storageError) return showMessage('uploadMsg',storageError.message,'error');
+
+    const {error:rowError}=await supabase.from('learning_materials')
+     .delete().eq('id',material.id);
+
+    if(rowError) return showMessage('uploadMsg',rowError.message,'error');
+
+    showMessage('uploadMsg','Resource deleted.','ok');
     await refreshAdmin();
     await loadResources();
-  } catch (error) {
-    showMessage('uploadMsg', `Upload stopped after ${uploaded} file(s): ${error.message}`, 'error');
-  } finally {
-    submit.disabled = false;
+   });
+
+   actions.append(remove);
   }
-});
 
-// SUPABASE AUTHENTICATION
-supabase?.auth.onAuthStateChange((_event, session) => {
-  queueMicrotask(async () => {
-    currentUser = session?.user ?? null;
-    currentProfile = currentUser
-      ? await getProfile(currentUser).catch(() => null)
-      : null;
-
-    updateSessionUI();
-    if (currentUser && currentProfile?.role === 'admin') {
-      await refreshAdmin();
-    }
-  });
-});
-
-await refreshSession();
-
-// INSTALL APP
-let deferredInstallPrompt = null;
-const installButton = $('installApp');
-
-window.addEventListener('beforeinstallprompt', event => {
-  event.preventDefault();
-  deferredInstallPrompt = event;
-  installButton.classList.remove('hidden');
-});
-
-installButton.addEventListener('click', async () => {
-  if (!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
-  deferredInstallPrompt = null;
-  installButton.classList.add('hidden');
-});
-
-// SERVICE WORKER
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
+  item.append(details,actions);
+  target.append(item);
+ });
 }
+
+async function loadResources() {
+ if(!currentUser) {
+  $('resourceList').replaceChildren();
+  return showMessage('resourceStatus','Please sign in to view resources.');
+ }
+
+ try {
+  currentProfile=await getProfile(currentUser);
+
+  if(!currentProfile) {
+   return showMessage('resourceStatus','Learner profile not found. Contact administrator.','error');
+  }
+
+  let materials;
+
+  if(currentProfile.role==='learner') {
+   const grade=normaliseGrade(currentProfile.grade);
+
+   if(!grade) {
+    return showMessage('resourceStatus','Your grade is not assigned. Contact administrator.','error');
+   }
+
+   materials=await fetchMaterials(grade);
+   showMessage('resourceStatus',`Showing resources for ${grade}.`,'ok');
+
+  } else if(currentProfile.role==='admin') {
+   materials=await fetchMaterials();
+   showMessage('resourceStatus','Administrator view: all resources.','ok');
+
+  } else {
+   return showMessage('resourceStatus','No permission to view resources.','error');
+  }
+
+  renderMaterials($('resourceList'),materials);
+
+ } catch(error) {
+  showMessage('resourceStatus',error.message,'error');
+ }
+}
+
+/* ADMIN LEARNER OVERVIEW */
+
+async function loadLearnerOverview() {
+ const requestId=++learnerOverviewRequest;
+
+ $('learnerCount').textContent='Loading registered learners…';
+
+ try {
+  const {data,error}=await supabase.from('profiles')
+   .select('id,full_name,username,grade,school_name,created_at,role')
+   .eq('role','learner')
+   .order('full_name',{ascending:true});
+
+  if(error) throw error;
+  if(requestId!==learnerOverviewRequest) return;
+
+  const learners=Array.from(
+   new Map((data||[]).map(x=>[x.id,x])).values()
+  );
+
+  const counts=['10','11','12'].map(g=>
+   `Grade ${g}: ${learners.filter(x=>normaliseGrade(x.grade)===`Grade ${g}`).length}`
+  ).join(' • ');
+
+  $('learnerCount').textContent=`Registered learners: ${learners.length} | ${counts}`;
+
+  const fragment=document.createDocumentFragment();
+
+  if(!learners.length) {
+   const empty=document.createElement('div');
+   empty.textContent='No learner profiles are visible yet.';
+   fragment.append(empty);
+  } else {
+   learners.forEach(learner=>{
+    const item=document.createElement('div');
+    item.className='item';
+
+    const details=document.createElement('div');
+
+    const name=document.createElement('strong');
+    name.textContent=learner.full_name||'Name not provided';
+
+    const info=document.createElement('div');
+    info.className='small';
+    info.textContent=
+     `${learner.username?'@'+learner.username+' • ':''}${normaliseGrade(learner.grade)||'Grade not set'}`;
+
+    details.append(name,info);
+    item.append(details);
+    fragment.append(item);
+   });
+  }
+
+  if(requestId===learnerOverviewRequest) {
+   $('learnerList').replaceChildren(fragment);
+  }
+
+ } catch(error) {
+  $('learnerCount').textContent=`Could not load learners: ${error.message}`;
+ }
+}
+
+/* ADMIN DASHBOARD */
+
+async function refreshAdmin() {
+ if(!currentUser) {
+  $('adminPanel').classList.add('hidden');
+  $('adminGate').textContent='Sign in with an authorised administrator account.';
+  return;
+ }
+
+ if(adminRefreshInProgress) return;
+
+ adminRefreshInProgress=true;
+
+ try {
+  const checkedUser=currentUser;
+  const profile=await getProfile(checkedUser);
+
+  if(!currentUser || currentUser.id!==checkedUser.id) return;
+
+  currentProfile=profile;
+
+  if(profile?.role!=='admin') {
+   $('adminPanel').classList.add('hidden');
+   $('adminGate').textContent='This account does not have administrator permissions.';
+   return;
+  }
+
+  $('adminGate').textContent=
+   `Administrator access confirmed for ${profile.full_name || currentUser.email}.`;
+
+  $('adminPanel').classList.remove('hidden');
+
+  await loadLearnerOverview();
+  await loadAdminPayments();
+
+  const {data,error}=await supabase.from('learning_materials')
+   .select('id,title,description,grade,category,storage_path,created_at,is_published')
+   .order('created_at',{ascending:false});
+
+  if(error) throw error;
+
+  if(currentUser?.id===checkedUser.id) {
+   renderMaterials($('adminResourceList'),data||[],true);
+  }
+
+ } catch(error) {
+  $('adminGate').textContent=`Could not verify administrator: ${error.message}`;
+  $('adminPanel').classList.add('hidden');
+ } finally {
+  adminRefreshInProgress=false;
+ }
+}
+
+/* UPLOAD MATERIALS */
+
+function makeMaterialPath(userId,file) {
+ return `${userId}/${Date.now()}-${crypto.randomUUID()}-${cleanFileName(file.name)}`;
+}
+
+$('uploadForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+
+ if(!currentUser || currentProfile?.role!=='admin') {
+  return showMessage('uploadMsg','Administrator access required.','error');
+ }
+
+ const files=Array.from($('materialFiles').files);
+ const grade=$('materialGrade').value;
+
+ if(!grade || !files.length) {
+  return showMessage('uploadMsg','Choose a grade and files.','error');
+ }
+
+ const submit=event.submitter;
+ submit.disabled=true;
+
+ let uploaded=0;
+
+ try {
+  for(const file of files) {
+   const path=makeMaterialPath(currentUser.id,file);
+
+   const {error:storageError}=await supabase.storage
+    .from('academy-materials')
+    .upload(path,file,{upsert:false});
+
+   if(storageError) throw storageError;
+
+   const {error:rowError}=await supabase.from('learning_materials').insert({
+    title:files.length===1
+     ? $('materialTitle').value.trim()
+     : `${$('materialTitle').value.trim()} — ${file.name}`,
+    description:$('materialDescription').value.trim()||null,
+    grade,
+    category:$('materialCategory').value,
+    storage_path:path,
+    uploaded_by:currentUser.id,
+    is_published:true
+   });
+
+   if(rowError) {
+    await supabase.storage.from('academy-materials').remove([path]);
+    throw rowError;
+   }
+
+   uploaded++;
+  }
+
+  showMessage('uploadMsg',`${uploaded} file(s) uploaded successfully.`,'ok');
+  $('uploadForm').reset();
+
+  await refreshAdmin();
+  await loadResources();
+
+ } catch(error) {
+  showMessage('uploadMsg',`Upload stopped after ${uploaded} file(s): ${error.message}`,'error');
+ } finally {
+  submit.disabled=false;
+ }
+});
+
+/* AUTHENTICATION STATE */
+
+supabase.auth.onAuthStateChange((_event,session)=>{
+ queueMicrotask(async()=>{
+  currentUser=session?.user??null;
+
+  currentProfile=currentUser
+   ? await getProfile(currentUser).catch(()=>null)
+   : null;
+
+  updateSessionUI();
+
+  if(currentUser) {
+   await loadMyPayments();
+  }
+ });
+});
+
+/* INITIAL CONNECTION */
+
+async function initialise() {
+ try {
+  const {data:{session},error}=await supabase.auth.getSession();
+
+  if(error) throw error;
+
+  currentUser=session?.user??null;
+
+  currentProfile=currentUser
+   ? await getProfile(currentUser).catch(()=>null)
+   : null;
+
+  showMessage('connectionStatus','Supabase connection ready.','ok');
+
+  updateSessionUI();
+
+  if(currentUser) {
+   await loadResources();
+   await loadMyPayments();
+  }
+
+ } catch(error) {
+  showMessage('connectionStatus',error.message,'error');
+ }
+}
+
+await initialise();
+
+/* INSTALL APP */
+
+let deferredInstallPrompt=null;
+const installButton=$('installApp');
+
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();
+ deferredInstallPrompt=event;
+ installButton.classList.remove('hidden');
+});
+
+installButton.addEventListener('click',async()=>{
+ if(!deferredInstallPrompt) return;
+
+ deferredInstallPrompt.prompt();
+ await deferredInstallPrompt.userChoice;
+
+ deferredInstallPrompt=null;
+ installButton.classList.add('hidden');
+});
+
+/* SERVICE WORKER */
+
+if('serviceWorker' in navigator && location.protocol==='https:') {
+ window.addEventListener('load',()=>{
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ });
+}
+
 </script>
 </body>
 </html>
