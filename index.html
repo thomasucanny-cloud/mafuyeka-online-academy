@@ -348,7 +348,7 @@ async function loadLearnerOverview() {
       .order('full_name', { ascending: true });
     if (error) throw error;
     const learners = data || [];
-    const gradeCounts = ['Grade 10','Grade 11','Grade 12'].map(g => `${g}: ${learners.filter(x => x.grade === g).length}`).join('  •  ');
+    const gradeCounts = ['10','11','12'].map(g => `Grade ${g}: ${learners.filter(x => String(x.grade).replace('Grade ', '').trim() === g).length}`).join('  •  ');
     countBox.textContent = `Registered learners: ${learners.length}  |  ${gradeCounts}`;
     if (!learners.length) {
       listBox.textContent = 'No learner profiles are visible yet. Check the profile creation trigger and administrator RLS policy.';
