@@ -343,7 +343,7 @@ async function loadLearnerOverview() {
   try {
     // This relies on an administrator-only SELECT policy on public.profiles.
     const { data, error } = await supabase.from('profiles')
-      .select('id, full_name, username, grade, school, created_at, role')
+      .select('id, full_name, username, grade, school_name, created_at, role')
       .eq('role', 'learner')
       .order('full_name', { ascending: true });
     if (error) throw error;
