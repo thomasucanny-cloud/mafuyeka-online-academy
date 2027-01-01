@@ -337,7 +337,6 @@ async function loadResources() {
 
 async function loadLearnerOverview() {
   const countBox = $('learnerCount');
-  listBox.innerHTML = '';
   const listBox = $('learnerList');
   countBox.textContent = 'Loading registered learners…';
   listBox.replaceChildren();
@@ -355,6 +354,7 @@ async function loadLearnerOverview() {
       listBox.textContent = 'No learner profiles are visible yet. Check the profile creation trigger and administrator RLS policy.';
       return;
     }
+    listBox.innerHTML = '';
     learners.forEach(learner => {
       const item = document.createElement('div');
       item.className = 'item';
