@@ -337,6 +337,7 @@ async function loadResources() {
 
 async function loadLearnerOverview() {
   const countBox = $('learnerCount');
+  listBox.innerHTML = '';
   const listBox = $('learnerList');
   countBox.textContent = 'Loading registered learners…';
   listBox.replaceChildren();
