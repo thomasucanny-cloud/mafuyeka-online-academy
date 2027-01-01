@@ -42,9 +42,11 @@ h2,h3{color:#12345a}
 .bankbox{background:#eef4fb;border:1px solid #d6e2f1;border-radius:10px;padding:16px;margin:14px 0}
 .bankbox p{margin:9px 0}
 .banknumber{font-size:22px;font-weight:bold;letter-spacing:1px;overflow-wrap:anywhere}
-.payment-status{font-weight:bold;padding:5px 9px;border-radius:6px;background:#fff0cc;color:#795000}
+.payment-status{font-weight:bold;padding:5px 9px;border-radius:6px;background:#fff0cc;color:#795000;display:inline-block;margin:5px 0}
 .approved{background:#dff5e6;color:#155c32}
 .rejected{background:#ffe5e5;color:#8a1d1d}
+.lockbox{background:#fff0d8;border:1px solid #e7c98e;padding:18px;border-radius:10px;margin:12px 0}
+.lockbox h3{color:#795000}
 </style>
 </head>
 
@@ -151,6 +153,7 @@ h2,h3{color:#12345a}
 
 <div id="sessionPanel" class="hidden">
 <p id="sessionInfo"></p>
+<p id="accessBadge" class="payment-status"></p>
 <button id="logout" type="button" class="danger">Sign out</button>
 </div>
 </section>
@@ -173,12 +176,10 @@ h2,h3{color:#12345a}
 <p><strong>Account holder:</strong> THOMAS MAFUYEKA</p>
 <p><strong>Account type:</strong> Savings</p>
 <p><strong>Account number:</strong></p>
-
 <div class="row">
 <span class="banknumber">51022608383</span>
 <button type="button" id="copyAccount">Copy number</button>
 </div>
-
 <p><strong>Branch code:</strong> 678910</p>
 <p><strong>Payment reference:</strong> Learner's full name</p>
 </div>
@@ -196,7 +197,6 @@ Please sign in with your learner account to submit payment.
 </div>
 
 <form id="paymentForm" class="hidden">
-
 <label>Learner name</label>
 <input id="paymentLearnerName" readonly>
 
@@ -213,7 +213,6 @@ Please sign in with your learner account to submit payment.
 <input id="paymentFile" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required>
 
 <p class="small">Accepted files: PDF, JPG and PNG. Maximum file size: 8 MB.</p>
-
 <button type="submit" class="primary" id="submitPayment">Submit payment proof</button>
 </form>
 
@@ -226,14 +225,15 @@ Please sign in with your learner account to submit payment.
 <!-- LIVE LESSONS -->
 <section id="lessons">
 <h2>Live lessons</h2>
-<p>Live class links will be posted here by the academy administrator.</p>
-<div id="liveLessonContent" class="status">Sign in to view any published lesson information.</div>
+<div id="liveLessonContent" class="status">
+Sign in to check your payment approval and access live lessons.
+</div>
 </section>
 
 <!-- RESOURCES -->
 <section id="resources">
 <h2>Study resources</h2>
-<p class="small">Sign in to view published resources for your registered grade.</p>
+<p class="small">Only learners with approved payments can access study materials.</p>
 <div id="resourceStatus" class="status">Please sign in to load resources.</div>
 <div id="resourceList"></div>
 </section>
@@ -329,6 +329,7 @@ let currentUser = null;
 let currentProfile = null;
 let adminRefreshInProgress = false;
 let learnerOverviewRequest = 0;
+let accessCheckRequest = 0;
 
 const PAYMENT_BUCKET = 'academy-payment-proofs';
 
@@ -366,16 +367,20 @@ function openTab(name) {
 /* NAVIGATION */
 
 document.querySelectorAll('nav button').forEach(button => {
- button.addEventListener('click',() => {
+ button.addEventListener('click',async() => {
   document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
   document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
 
   button.classList.add('active');
   $(button.dataset.tab).classList.add('active');
 
-  if(button.dataset.tab === 'resources') loadResources();
-  if(button.dataset.tab === 'admin') refreshAdmin();
-  if(button.dataset.tab === 'fees') loadMyPayments();
+  if(button.dataset.tab === 'resources') await loadResources();
+  if(button.dataset.tab === 'lessons') await loadLiveLessons();
+  if(button.dataset.tab === 'admin') await refreshAdmin();
+  if(button.dataset.tab === 'fees') {
+   updatePaymentUI();
+   await loadMyPayments();
+  }
  });
 });
 
@@ -391,6 +396,51 @@ async function getProfile(user) {
  return data;
 }
 
+/* PAYMENT ACCESS CONTROL */
+
+async function checkLearnerAccess() {
+ if(!currentUser || !currentProfile) return false;
+
+ if(currentProfile.role === 'admin') return true;
+ if(currentProfile.role !== 'learner') return false;
+
+ const requestId = ++accessCheckRequest;
+
+ try {
+  const {data,error} = await supabase
+   .from('payment_submissions')
+   .select('id')
+   .eq('learner_id',currentUser.id)
+   .eq('status','Approved')
+   .limit(1);
+
+  if(error) throw error;
+
+  if(requestId !== accessCheckRequest) return false;
+
+  return Array.isArray(data) && data.length > 0;
+
+ } catch(error) {
+  console.error('Payment verification failed:',error);
+  return false;
+ }
+}
+
+function showLockedMessage() {
+ $('resourceList').replaceChildren();
+
+ showMessage(
+  'resourceStatus',
+  'Your learning materials are locked. Submit your payment proof and wait for administrator approval.',
+  'error'
+ );
+
+ $('liveLessonContent').textContent =
+  'Your live lessons are locked. Submit payment proof and wait for administrator approval.';
+}
+
+/* SESSION DISPLAY */
+
 function updateSessionUI() {
  if(currentUser) {
   $('sessionPanel').classList.remove('hidden');
@@ -402,6 +452,22 @@ function updateSessionUI() {
  }
 
  updatePaymentUI();
+
+ if(currentUser) {
+  checkLearnerAccess().then(allowed=>{
+   $('accessBadge').textContent = allowed
+    ? 'Payment approved — access granted'
+    : currentProfile?.role === 'admin'
+     ? 'Administrator access'
+     : 'Payment not approved — access locked';
+
+   $('accessBadge').className =
+    'payment-status ' + (allowed ? 'approved' : '');
+  });
+ } else {
+  $('accessBadge').textContent = '';
+ }
+
  refreshAdmin();
 }
 
@@ -461,8 +527,8 @@ $('regForm').addEventListener('submit',async event=>{
 
   showMessage('regMsg',
    data.session
-    ? 'Account created successfully.'
-    : `Registration submitted. Check ${email} for confirmation.`,
+    ? 'Account created successfully. Please submit payment proof before accessing lessons.'
+    : `Registration submitted. Check ${email} for confirmation. After signing in, submit payment proof.`,
    'ok');
 
   $('regForm').reset();
@@ -479,6 +545,9 @@ $('regForm').addEventListener('submit',async event=>{
 $('loginForm').addEventListener('submit',async event=>{
  event.preventDefault();
 
+ const button = event.submitter;
+ button.disabled = true;
+
  try {
   const {data,error} = await supabase.auth.signInWithPassword({
    email:$('loginEmail').value.trim(),
@@ -490,14 +559,35 @@ $('loginForm').addEventListener('submit',async event=>{
   currentUser = data.user;
   currentProfile = await getProfile(currentUser);
 
+  if(!currentProfile) {
+   throw new Error('Learner profile not found. Contact the administrator.');
+  }
+
   showMessage('loginMsg','Signed in successfully.','ok');
 
   updateSessionUI();
-  await loadResources();
-  openTab('resources');
+
+  if(currentProfile.role === 'learner') {
+   const allowed = await checkLearnerAccess();
+
+   if(allowed) {
+    await loadResources();
+    openTab('resources');
+    showMessage('loginMsg','Payment approved. Welcome to the academy!','ok');
+   } else {
+    showLockedMessage();
+    await loadMyPayments();
+    openTab('fees');
+    showMessage('loginMsg','Signed in. Your learning access is locked until payment is approved. Submit your proof of payment below.','error');
+   }
+  } else {
+   openTab('home');
+  }
 
  } catch(error) {
   showMessage('loginMsg',error.message,'error');
+ } finally {
+  button.disabled = false;
  }
 });
 
@@ -522,13 +612,16 @@ $('logout').addEventListener('click',async()=>{
 
  currentUser = null;
  currentProfile = null;
+ accessCheckRequest++;
 
  updateSessionUI();
 
  $('resourceList').replaceChildren();
  $('myPayments').textContent = 'Please sign in to view payments.';
+ $('liveLessonContent').textContent = 'Please sign in to access live lessons.';
  showMessage('resourceStatus','Please sign in to load resources.');
  showMessage('paymentMsg','');
+
  openTab('home');
 });
 
@@ -552,6 +645,8 @@ $('adminLoginForm').addEventListener('submit',async event=>{
 
   if(profile?.role !== 'admin') {
    await supabase.auth.signOut();
+   currentUser = null;
+   currentProfile = null;
    throw new Error('This account does not have administrator permissions.');
   }
 
@@ -648,12 +743,13 @@ $('paymentForm').addEventListener('submit',async event=>{
 
   if(insertError) throw insertError;
 
-  showMessage('paymentMsg','Payment proof submitted successfully. Your payment is awaiting administrator review.','ok');
+  showMessage('paymentMsg','Payment proof submitted successfully. Your access will remain locked until the administrator approves your payment.','ok');
 
   $('paymentForm').reset();
   updatePaymentUI();
 
   await loadMyPayments();
+  showLockedMessage();
 
  } catch(error) {
   if(uploadedPath) {
@@ -690,7 +786,7 @@ async function loadMyPayments() {
   target.replaceChildren();
 
   if(!data?.length) {
-   target.textContent = 'No payment submissions yet.';
+   target.textContent = 'No payment submissions yet. Please submit your proof of payment above.';
    return;
   }
 
@@ -791,6 +887,7 @@ async function loadAdminPayments() {
    approve.className = 'primary';
    approve.textContent = 'Approve';
 
+   approve.disabled = payment.status === 'Approved';
    approve.addEventListener('click',()=>updatePaymentStatus(payment.id,'Approved'));
 
    const reject = document.createElement('button');
@@ -798,6 +895,7 @@ async function loadAdminPayments() {
    reject.className = 'danger';
    reject.textContent = 'Reject';
 
+   reject.disabled = payment.status === 'Rejected';
    reject.addEventListener('click',()=>updatePaymentStatus(payment.id,'Rejected'));
 
    actions.append(view,approve,reject);
@@ -831,6 +929,8 @@ async function updatePaymentStatus(paymentId,newStatus) {
   if(error) throw error;
 
   await loadAdminPayments();
+
+  alert(`Payment ${newStatus.toLowerCase()} successfully.`);
 
  } catch(error) {
   alert(`Could not update payment: ${error.message}`);
@@ -886,6 +986,15 @@ function renderMaterials(target,materials,adminMode=false) {
   open.textContent='Open';
 
   open.addEventListener('click',async()=>{
+   if(!adminMode) {
+    const allowed = await checkLearnerAccess();
+
+    if(!allowed) {
+     showLockedMessage();
+     return alert('Your payment has not been approved. Access is locked.');
+    }
+   }
+
    const {data,error}=await supabase.storage
     .from('academy-materials')
     .createSignedUrl(material.storage_path,60);
@@ -929,9 +1038,12 @@ function renderMaterials(target,materials,adminMode=false) {
  });
 }
 
+/* LOAD RESOURCES WITH PAYMENT CHECK */
+
 async function loadResources() {
+ $('resourceList').replaceChildren();
+
  if(!currentUser) {
-  $('resourceList').replaceChildren();
   return showMessage('resourceStatus','Please sign in to view resources.');
  }
 
@@ -940,6 +1052,13 @@ async function loadResources() {
 
   if(!currentProfile) {
    return showMessage('resourceStatus','Learner profile not found. Contact administrator.','error');
+  }
+
+  const allowed=await checkLearnerAccess();
+
+  if(!allowed) {
+   showLockedMessage();
+   return;
   }
 
   let materials;
@@ -952,7 +1071,7 @@ async function loadResources() {
    }
 
    materials=await fetchMaterials(grade);
-   showMessage('resourceStatus',`Showing resources for ${grade}.`,'ok');
+   showMessage('resourceStatus',`Payment approved. Showing resources for ${grade}.`,'ok');
 
   } else if(currentProfile.role==='admin') {
    materials=await fetchMaterials();
@@ -965,8 +1084,35 @@ async function loadResources() {
   renderMaterials($('resourceList'),materials);
 
  } catch(error) {
+  $('resourceList').replaceChildren();
   showMessage('resourceStatus',error.message,'error');
  }
+}
+
+/* LIVE LESSON ACCESS */
+
+async function loadLiveLessons() {
+ if(!currentUser) {
+  $('liveLessonContent').textContent='Please sign in to access live lessons.';
+  return;
+ }
+
+ const allowed=await checkLearnerAccess();
+
+ if(!allowed) {
+  $('liveLessonContent').textContent=
+   'Your live lessons are locked. Please submit payment proof and wait for administrator approval.';
+  return;
+ }
+
+ if(currentProfile?.role==='admin') {
+  $('liveLessonContent').textContent=
+   'Administrator access confirmed. Live lesson information can be managed through the academy.';
+  return;
+ }
+
+ $('liveLessonContent').textContent=
+  'Your payment is approved. You can access published live lesson information.';
 }
 
 /* ADMIN LEARNER OVERVIEW */
@@ -1157,6 +1303,7 @@ $('uploadForm').addEventListener('submit',async event=>{
 supabase.auth.onAuthStateChange((_event,session)=>{
  queueMicrotask(async()=>{
   currentUser=session?.user??null;
+  accessCheckRequest++;
 
   currentProfile=currentUser
    ? await getProfile(currentUser).catch(()=>null)
@@ -1166,6 +1313,12 @@ supabase.auth.onAuthStateChange((_event,session)=>{
 
   if(currentUser) {
    await loadMyPayments();
+   await loadResources();
+   await loadLiveLessons();
+  } else {
+   $('resourceList').replaceChildren();
+   $('myPayments').textContent='Please sign in to view payments.';
+   $('liveLessonContent').textContent='Please sign in to access live lessons.';
   }
  });
 });
@@ -1189,8 +1342,9 @@ async function initialise() {
   updateSessionUI();
 
   if(currentUser) {
-   await loadResources();
    await loadMyPayments();
+   await loadResources();
+   await loadLiveLessons();
   }
 
  } catch(error) {
