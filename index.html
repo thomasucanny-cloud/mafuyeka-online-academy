@@ -130,7 +130,7 @@ h2,h3{color:#12345a}
 <section id="lessons">
 <h2>Live lessons</h2>
 <p>Live class links will be posted here by the academy administrator.</p>
-<div id="liveLessonContent" class="status">Sign in to view any published lesson information.</div>
+<div id="liveLessonContent" class="status">Sign in to view lessons for your grade.</div>
 </section>
 <section id="resources">
 <h2>Study resources</h2>
@@ -180,6 +180,34 @@ h2,h3{color:#12345a}
 <div id="uploadMsg" aria-live="polite"></div>
 <h3>Manage published resources</h3>
 <div id="adminResourceList"></div>
+<h3>Live lessons settings</h3>
+<p class="small">Add a lesson link and schedule. Learners will only see lessons assigned to their registered grade.</p>
+<form id="liveLessonForm">
+<label for="lessonTitle">Lesson title</label>
+<input id="lessonTitle" required maxlength="120" placeholder="e.g. Grade 12 algebra revision">
+<label for="lessonSubject">Subject</label>
+<select id="lessonSubject" required>
+<option value="Mathematics">Mathematics</option>
+<option value="Physical Sciences">Physical Sciences</option>
+</select>
+<label for="lessonGrade">Learner grade</label>
+<select id="lessonGrade" required>
+<option value="">Select a grade</option>
+<option value="Grade 10">Grade 10</option>
+<option value="Grade 11">Grade 11</option>
+<option value="Grade 12">Grade 12</option>
+</select>
+<label for="lessonUrl">Live lesson meeting link</label>
+<input id="lessonUrl" type="url" required placeholder="https://...">
+<label for="lessonStarts">Start date and time</label>
+<input id="lessonStarts" type="datetime-local" required>
+<label for="lessonEnds">End date and time</label>
+<input id="lessonEnds" type="datetime-local" required>
+<button class="primary" type="submit">Publish live lesson</button>
+</form>
+<div id="liveLessonAdminMsg" aria-live="polite"></div>
+<h3>Scheduled live lessons</h3>
+<div id="adminLiveLessonList"></div>
 </div>
 </section>
 <p class="small">Privacy and safety: use adult-managed hosting, obtain parent/guardian consent before collecting learner information, and never publish secret keys in this HTML file.</p>
@@ -206,6 +234,7 @@ document.querySelectorAll('nav button').forEach(button => {
     button.classList.add('active');
     $(button.dataset.tab).classList.add('active');
     if (button.dataset.tab === 'resources') loadResources();
+    if (button.dataset.tab === 'lessons') loadLiveLessons();
     if (button.dataset.tab === 'admin') refreshAdmin();
   });
 });
@@ -351,6 +380,7 @@ $('loginForm').addEventListener('submit', async event => {
     showMessage('loginMsg', 'Signed in successfully.', 'ok');
     updateSessionUI();
     await loadResources();
+    await loadLiveLessons();
     openTab('resources');
   } catch (error) {
     showMessage('loginMsg', error.message || 'Login failed.', 'error');
@@ -374,6 +404,7 @@ $('logout').addEventListener('click', async () => {
   currentProfile = null;
   updateSessionUI();
   $('resourceList').replaceChildren();
+  $('liveLessonContent').textContent = 'Please sign in to view live lessons for your grade.';
   showMessage('resourceStatus', 'Please sign in to load resources.');
 });
 
@@ -492,6 +523,143 @@ async function loadResources() {
   }
 }
 
+
+// LIVE LESSONS — learners are filtered to their own grade by both app and RLS.
+function formatLessonDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Time not available' : date.toLocaleString();
+}
+
+function renderLiveLessons(target, lessons, adminMode = false) {
+  target.replaceChildren();
+  if (!lessons.length) {
+    target.textContent = adminMode ? 'No live lessons have been scheduled.' : 'There are no live lessons scheduled for your grade yet.';
+    return;
+  }
+
+  lessons.forEach(lesson => {
+    const item = document.createElement('div');
+    item.className = 'item';
+    const details = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = lesson.title;
+    const meta = document.createElement('div');
+    meta.className = 'small';
+    meta.textContent = `${lesson.subject} • ${lesson.grade} • Starts: ${formatLessonDate(lesson.starts_at)} • Ends: ${formatLessonDate(lesson.ends_at)}`;
+    details.append(title, meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'row';
+    const join = document.createElement('a');
+    join.href = lesson.meeting_url;
+    join.target = '_blank';
+    join.rel = 'noopener noreferrer';
+    join.textContent = 'Open lesson';
+    actions.append(join);
+
+    if (adminMode) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'danger';
+      remove.textContent = 'Delete';
+      remove.addEventListener('click', async () => {
+        if (!confirm(`Delete the live lesson "${lesson.title}"?`)) return;
+        remove.disabled = true;
+        const { error } = await supabase.from('live_lessons').delete().eq('id', lesson.id);
+        if (error) {
+          showMessage('liveLessonAdminMsg', error.message, 'error');
+          remove.disabled = false;
+          return;
+        }
+        showMessage('liveLessonAdminMsg', 'Live lesson deleted.', 'ok');
+        await loadLiveLessons(true);
+      });
+      actions.append(remove);
+    }
+
+    item.append(details, actions);
+    target.append(item);
+  });
+}
+
+async function loadLiveLessons(adminMode = false) {
+  const target = adminMode ? $('adminLiveLessonList') : $('liveLessonContent');
+  if (!supabaseConfigured) {
+    target.textContent = 'Supabase is not configured.';
+    return;
+  }
+  if (!currentUser) {
+    if (!adminMode) target.textContent = 'Please sign in to view live lessons for your grade.';
+    else target.textContent = 'Administrator sign-in is required.';
+    return;
+  }
+
+  try {
+    currentProfile = await getProfile(currentUser);
+    if (!currentProfile) throw new Error('Your profile could not be found.');
+    if (adminMode && currentProfile.role !== 'admin') throw new Error('Administrator access is required.');
+    if (!adminMode && !['admin', 'learner'].includes(currentProfile.role)) {
+      throw new Error('This account cannot view live lessons.');
+    }
+    let query = supabase.from('live_lessons')
+      .select('id,title,subject,grade,meeting_url,starts_at,ends_at')
+      .order('starts_at', { ascending: true });
+    if (!adminMode && currentProfile.role === 'learner') {
+      const grade = normaliseGrade(currentProfile.grade);
+      if (!grade) throw new Error('Your grade is not assigned. Please contact the administrator.');
+      query = query.eq('grade', grade);
+    }
+    const { data, error } = await query;
+    if (error) throw error;
+    renderLiveLessons(target, data || [], adminMode);
+  } catch (error) {
+    target.textContent = error.message || 'Could not load live lessons.';
+    target.className = 'status error';
+  }
+}
+
+$('liveLessonForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!currentUser || currentProfile?.role !== 'admin') {
+    return showMessage('liveLessonAdminMsg', 'Administrator access is required.', 'error');
+  }
+  const startValue = $('lessonStarts').value;
+  const endValue = $('lessonEnds').value;
+  const startsAt = new Date(startValue);
+  const endsAt = new Date(endValue);
+  let meetingUrl;
+  try { meetingUrl = new URL($('lessonUrl').value.trim()); }
+  catch { return showMessage('liveLessonAdminMsg', 'Enter a valid meeting link.', 'error'); }
+  if (!['https:', 'http:'].includes(meetingUrl.protocol)) {
+    return showMessage('liveLessonAdminMsg', 'The meeting link must begin with http:// or https://.', 'error');
+  }
+  if (!startValue || !endValue || Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) {
+    return showMessage('liveLessonAdminMsg', 'The end date and time must be later than the start date and time.', 'error');
+  }
+
+  const submit = event.submitter;
+  submit.disabled = true;
+  try {
+    const { error } = await supabase.from('live_lessons').insert({
+      title: $('lessonTitle').value.trim(),
+      subject: $('lessonSubject').value,
+      grade: $('lessonGrade').value,
+      meeting_url: meetingUrl.href,
+      starts_at: startsAt.toISOString(),
+      ends_at: endsAt.toISOString(),
+      created_by: currentUser.id
+    });
+    if (error) throw error;
+    showMessage('liveLessonAdminMsg', 'Live lesson published successfully.', 'ok');
+    $('liveLessonForm').reset();
+    await loadLiveLessons(true);
+  } catch (error) {
+    showMessage('liveLessonAdminMsg', error.message || 'Could not publish the live lesson.', 'error');
+  } finally {
+    submit.disabled = false;
+  }
+});
+
 // ADMIN LEARNER OVERVIEW — SAFE AGAINST OVERLAPPING LOADS
 async function loadLearnerOverview() {
   const requestId = ++learnerOverviewRequest;
@@ -591,6 +759,7 @@ async function refreshAdmin() {
     $('adminPanel').classList.remove('hidden');
 
     await loadLearnerOverview();
+    await loadLiveLessons(true);
 
     const { data, error } = await supabase.from('learning_materials')
       .select('id,title,description,grade,category,storage_path,created_at,is_published')
