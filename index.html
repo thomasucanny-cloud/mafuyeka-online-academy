@@ -667,7 +667,7 @@ async function loadMyPayments() {
 
   const {data,error} = await supabase
     .from("payment_submissions")
-    .select("id,amount,status,created_at")
+    .select("*")
     .eq("learner_id",currentUser.id)
     .order("created_at",{ascending:false});
 
@@ -708,13 +708,15 @@ async function loadAdminPayments() {
   const box = $("adminPaymentList");
   box.textContent = "Loading payment submissions...";
 
+  // FIX: Read actual database columns instead of requesting proof_url.
   const {data:payments,error} = await supabase
     .from("payment_submissions")
-    .select("id,learner_id,learner_name,grade,amount,storage_path,status,created_at")
+    .select("*")
     .order("created_at",{ascending:false});
 
   if (error) {
     box.textContent = "Could not load payments: " + error.message;
+    console.error("Payment loading error:",error);
     return;
   }
 
@@ -733,8 +735,8 @@ async function loadAdminPayments() {
       <strong>${escapeHTML(p.learner_name || "Learner")}</strong><br>
       Grade: ${escapeHTML(p.grade || "—")}<br>
       Amount: ${money(p.amount)}<br>
-      Status: ${escapeHTML(p.status)}<br>
-      Submitted: ${new Date(p.created_at).toLocaleString()}<br>
+      Status: ${escapeHTML(p.status || "pending")}<br>
+      Submitted: ${p.created_at ? new Date(p.created_at).toLocaleString() : "—"}<br>
       <p class="proofLink">Loading payment proof...</p>
       <button class="action success approve">Approve</button>
       <button class="action danger reject">Reject</button>
@@ -744,6 +746,7 @@ async function loadAdminPayments() {
 
     const proofEl = card.querySelector(".proofLink");
 
+    // Correct database column: storage_path
     if (!p.storage_path) {
       proofEl.textContent = "No payment proof storage path found.";
     } else {
@@ -763,11 +766,21 @@ async function loadAdminPayments() {
       }
     }
 
-    card.querySelector(".approve").addEventListener("click",() => {
+    const approveButton = card.querySelector(".approve");
+    const rejectButton = card.querySelector(".reject");
+
+    if (p.status === "approved" || p.status === "rejected") {
+      approveButton.disabled = true;
+      rejectButton.disabled = true;
+      approveButton.textContent = "Reviewed";
+      rejectButton.textContent = "Reviewed";
+    }
+
+    approveButton.addEventListener("click",() => {
       updatePayment(p,"approved");
     });
 
-    card.querySelector(".reject").addEventListener("click",() => {
+    rejectButton.addEventListener("click",() => {
       updatePayment(p,"rejected");
     });
   }
@@ -782,11 +795,7 @@ async function updatePayment(payment,status) {
 
   const {error:paymentError} = await supabase
     .from("payment_submissions")
-    .update({
-      status,
-      reviewed_at:new Date().toISOString(),
-      reviewed_by:currentUser.id
-    })
+    .update({status})
     .eq("id",payment.id);
 
   if (paymentError) {
@@ -794,6 +803,7 @@ async function updatePayment(payment,status) {
     return;
   }
 
+  // Only approve learner access when payment is approved.
   const {error:profileError} = await supabase
     .from("profiles")
     .update({payment_status:status})
