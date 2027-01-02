@@ -375,7 +375,6 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://zoetesosslcnswgmaxxa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_A5miVkoN-kYLleDUHqVTUw_iaOaY9Ge";
 
-/* CORRECT PAYMENT STORAGE BUCKET */
 const PAYMENT_BUCKET = "academy-payment-proofs";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -498,6 +497,8 @@ async function refreshSession() {
   if (isAdmin()) await refreshAdmin();
 }
 
+/* REGISTRATION */
+
 $("regForm").addEventListener("submit",async event => {
   event.preventDefault();
 
@@ -550,6 +551,8 @@ $("regForm").addEventListener("submit",async event => {
 
   $("regForm").reset();
 });
+
+/* LOGIN */
 
 $("loginForm").addEventListener("submit",async event => {
   event.preventDefault();
@@ -639,7 +642,7 @@ $("paymentForm").addEventListener("submit",async event => {
       grade:String(currentProfile.grade || ""),
       amount:amount,
       storage_path:path,
-      status:"pending"
+      status:"Pending"
     });
 
   if (insertError) {
@@ -737,7 +740,7 @@ async function loadAdminPayments() {
       <strong>${escapeHTML(p.learner_name || "Learner")}</strong><br>
       Grade: ${escapeHTML(p.grade || "—")}<br>
       Amount: ${money(p.amount)}<br>
-      Status: ${escapeHTML(p.status || "pending")}<br>
+      Status: ${escapeHTML(p.status || "Pending")}<br>
       Submitted: ${p.created_at ? new Date(p.created_at).toLocaleString() : "—"}<br>
       <p class="proofLink">Loading payment proof...</p>
       <button class="action success approve">Approve</button>
@@ -747,11 +750,6 @@ async function loadAdminPayments() {
     box.appendChild(card);
 
     const proofEl = card.querySelector(".proofLink");
-
-    /*
-      CORRECTED PAYMENT PROOF BUCKET.
-      Existing payment records use storage_path.
-    */
 
     if (!p.storage_path) {
       proofEl.textContent = "No payment proof storage path found.";
@@ -777,7 +775,7 @@ async function loadAdminPayments() {
     const approveButton = card.querySelector(".approve");
     const rejectButton = card.querySelector(".reject");
 
-    if (p.status === "approved" || p.status === "rejected") {
+    if (p.status === "Approved" || p.status === "Rejected") {
       approveButton.disabled = true;
       rejectButton.disabled = true;
       approveButton.textContent = "Reviewed";
@@ -794,36 +792,69 @@ async function loadAdminPayments() {
   }
 }
 
+/* CORRECTED PAYMENT APPROVAL */
+
 async function updatePayment(payment,status) {
   if (!isAdmin()) return;
 
-  if (!confirm(`Are you sure you want to mark this payment as ${status}?`)) {
+  const dbStatus = status === "approved"
+    ? "Approved"
+    : status === "rejected"
+      ? "Rejected"
+      : null;
+
+  if (!dbStatus) {
+    alert("Invalid payment status.");
     return;
   }
 
-  const {error:paymentError} = await supabase
+  if (!confirm(`Are you sure you want to mark this payment as ${dbStatus}?`)) {
+    return;
+  }
+
+  const {data,error:paymentError} = await supabase
     .from("payment_submissions")
-    .update({status})
-    .eq("id",payment.id);
+    .update({
+      status:dbStatus,
+      reviewed_at:new Date().toISOString(),
+      reviewed_by:currentUser.id
+    })
+    .eq("id",payment.id)
+    .select("id");
 
   if (paymentError) {
     alert("Could not update payment: " + paymentError.message);
     return;
   }
 
-  const {error:profileError} = await supabase
-    .from("profiles")
-    .update({payment_status:status})
-    .eq("id",payment.learner_id);
-
-  if (profileError) {
-    alert("Payment record updated, but learner access status was not updated: " + profileError.message);
+  if (!data || data.length === 0) {
+    alert("Payment was not updated. Check administrator permissions.");
     return;
   }
 
-  alert(`Payment marked ${status}.`);
+  const profileStatus = status === "approved"
+    ? "approved"
+    : "rejected";
 
-  await refreshAdmin();
+  const {error:profileError} = await supabase
+    .from("profiles")
+    .update({
+      payment_status:profileStatus
+    })
+    .eq("id",payment.learner_id);
+
+  if (profileError) {
+    alert(
+      "Payment was updated, but learner access was not updated: " +
+      profileError.message
+    );
+    await refreshAdmin();
+    return;
+  }
+
+  alert(`Payment successfully marked ${dbStatus}.`);
+
+  await refreshSession();
 }
 
 /* LEARNERS */
