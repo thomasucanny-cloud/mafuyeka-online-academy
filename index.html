@@ -331,6 +331,10 @@ let currentUser = null;
 let currentProfile = null;
 let installPrompt = null;
 
+/* Prevent overlapping admin payment refreshes from duplicating cards. */
+let paymentLoadVersion = 0;
+let learnerLoadVersion = 0;
+
 const $ = id => document.getElementById(id);
 
 const showMessage = (id, message, good=false) => {
@@ -355,6 +359,30 @@ const isApproved = () =>
 
 const money = value => "R" + Number(value || 0).toFixed(2);
 
+function normaliseStatus(value) {
+  const status = String(value || "pending").toLowerCase();
+
+  if (status === "approved") return "approved";
+  if (status === "rejected") return "rejected";
+  return "pending";
+}
+
+/* Display valid dates safely. Never display the text "Invalid Date". */
+function formatDateTime(value) {
+  if (value === null || value === undefined || value === "") return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return escapeHTML(String(value));
+  }
+
+  return date.toLocaleString("en-ZA", {
+    dateStyle:"medium",
+    timeStyle:"short"
+  });
+}
+
 function navigate(section) {
   document.querySelectorAll("main section").forEach(s =>
     s.classList.remove("active")
@@ -378,6 +406,20 @@ async function getProfile(user) {
 
   if (error) throw error;
   return data;
+}
+
+/* Use the newest payment submission as the learner's effective status. */
+async function getLatestPaymentStatus(learnerId) {
+  const {data,error} = await supabase
+    .from("payment_submissions")
+    .select("status,created_at")
+    .eq("learner_id",learnerId)
+    .order("created_at",{ascending:false})
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ? normaliseStatus(data.status) : null;
 }
 
 function updateAccountDisplay() {
@@ -430,14 +472,30 @@ async function refreshSession() {
   if (currentUser) {
     try {
       currentProfile = await getProfile(currentUser);
+
+      /*
+        Update the in-memory learner status from the newest payment.
+        This ensures an older profile status does not grant access
+        after a newer payment has been rejected.
+      */
+      if (currentProfile && currentProfile.role !== "admin") {
+        const latestStatus = await getLatestPaymentStatus(currentUser.id);
+
+        if (latestStatus) {
+          currentProfile.payment_status = latestStatus;
+        }
+      }
     } catch (error) {
-      console.error("Profile error:",error);
-      showMessage("loginMsg","Could not load your profile: " + error.message);
+      console.error("Profile/payment status error:",error);
+      showMessage("loginMsg","Could not load your account status: " + error.message);
     }
   }
 
   updateAccountDisplay();
-  if (isAdmin()) await refreshAdmin();
+
+  if (isAdmin()) {
+    await refreshAdmin();
+  }
 }
 
 /* REGISTRATION */
@@ -502,6 +560,7 @@ $("loginForm").addEventListener("submit",async event => {
   });
 
   if (error) return showMessage("loginMsg",error.message);
+
   await refreshSession();
   showMessage("loginMsg","You are logged in.",true);
 });
@@ -577,11 +636,15 @@ $("paymentForm").addEventListener("submit",async event => {
     return;
   }
 
+  currentProfile.payment_status = "pending";
   $("paymentForm").reset();
+
   showMessage("paymentMsg","Payment proof submitted. Please wait for administrator approval.",true);
 
   await loadMyPayments();
-  if (isAdmin()) await loadAdminPayments();
+  updateAccountDisplay();
+
+  if (isAdmin()) await refreshAdmin();
 });
 
 /* LEARNER PAYMENT HISTORY */
@@ -604,7 +667,7 @@ async function loadMyPayments() {
       <div class="card">
         <strong>${money(p.amount)}</strong><br>
         Status: ${escapeHTML(p.status)}<br>
-        <span class="muted">${new Date(p.created_at).toLocaleString()}</span>
+        <span class="muted">${formatDateTime(p.created_at)}</span>
       </div>
     `).join("")
     : "<p>No payment submissions yet.</p>";
@@ -613,27 +676,39 @@ async function loadMyPayments() {
 /* ADMIN DASHBOARD */
 async function refreshAdmin() {
   if (!isAdmin()) return;
-  await loadAdminPayments();
-  await loadLearners();
-  await loadAdminResources();
-  await loadAdminLessons();
+
+  await Promise.all([
+    loadAdminPayments(),
+    loadLearners(),
+    loadAdminResources(),
+    loadAdminLessons()
+  ]);
 }
 
 $("refreshPayments").addEventListener("click",async () => {
   await loadAdminPayments();
 });
 
-/* PAYMENT LIST: one card per database row */
+/*
+  PAYMENT LIST
+  Each refresh gets a unique version number. If another refresh starts
+  before it finishes, the older request is ignored. Cards are rendered
+  together after the data and proof links have been fetched.
+*/
 async function loadAdminPayments() {
   if (!isAdmin()) return;
 
+  const thisLoad = ++paymentLoadVersion;
   const box = $("adminPaymentList");
+
   box.textContent = "Loading payment submissions...";
 
   const {data:payments,error} = await supabase
     .from("payment_submissions")
     .select("*")
     .order("created_at",{ascending:false});
+
+  if (thisLoad !== paymentLoadVersion) return;
 
   if (error) {
     box.textContent = "Could not load payments: " + error.message;
@@ -646,70 +721,78 @@ async function loadAdminPayments() {
     return;
   }
 
-  box.innerHTML = "";
+  const cards = await Promise.all(payments.map(async p => {
+    let proofHTML = "No payment proof storage path found.";
 
-  for (const p of payments) {
-    const card = document.createElement("div");
-    card.className = "card";
-
-    const status = String(p.status || "Pending").toLowerCase();
-    const reviewed = status === "approved" || status === "rejected";
-
-    card.innerHTML = `
-      <strong>${escapeHTML(p.learner_name || "Learner")}</strong><br>
-      Grade: ${escapeHTML(p.grade || "—")}<br>
-      Amount: ${money(p.amount)}<br>
-      Status:
-      <strong class="${status === "approved" ? "good" : status === "rejected" ? "bad" : ""}">
-        ${escapeHTML(p.status || "Pending")}
-      </strong><br>
-      Submitted: ${p.created_at ? new Date(p.created_at).toLocaleString() : "—"}<br>
-      <p class="proofLink">Loading payment proof...</p>
-      <div class="paymentActions">
-        ${reviewed
-          ? '<p class="muted">This payment has already been reviewed.</p>'
-          : `
-            <button class="action success approve">Approve</button>
-            <button class="action danger reject">Reject</button>
-          `
-        }
-      </div>
-    `;
-
-    box.appendChild(card);
-
-    const proofEl = card.querySelector(".proofLink");
-
-    if (!p.storage_path) {
-      proofEl.textContent = "No payment proof storage path found.";
-    } else {
+    if (p.storage_path) {
       const {data:signed,error:signedError} = await supabase.storage
         .from(PAYMENT_BUCKET)
         .createSignedUrl(p.storage_path,3600);
 
       if (signedError) {
-        proofEl.textContent = "Could not open proof: " + signedError.message;
+        proofHTML = "Could not open proof: " + escapeHTML(signedError.message);
       } else if (signed?.signedUrl) {
-        const link = document.createElement("a");
-        link.href = signed.signedUrl;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "View payment proof";
-        proofEl.replaceChildren(link);
+        proofHTML =
+          `<a href="${escapeHTML(signed.signedUrl)}" target="_blank" rel="noopener noreferrer">View payment proof</a>`;
       } else {
-        proofEl.textContent = "Payment proof URL was not returned.";
+        proofHTML = "Payment proof URL was not returned.";
       }
     }
 
-    if (!reviewed) {
-      card.querySelector(".approve").addEventListener("click",() => {
-        updatePayment(p,"approved");
-      });
-      card.querySelector(".reject").addEventListener("click",() => {
-        updatePayment(p,"rejected");
+    const status = normaliseStatus(p.status);
+    const reviewed = status === "approved" || status === "rejected";
+
+    return `
+      <div class="card" data-payment-id="${escapeHTML(p.id)}">
+        <strong>${escapeHTML(p.learner_name || "Learner")}</strong><br>
+        Grade: ${escapeHTML(p.grade || "—")}<br>
+        Amount: ${money(p.amount)}<br>
+        Status:
+        <strong class="${status === "approved" ? "good" : status === "rejected" ? "bad" : ""}">
+          ${escapeHTML(p.status || "Pending")}
+        </strong><br>
+        Submitted: ${formatDateTime(p.created_at)}<br>
+        <p>${proofHTML}</p>
+        <div class="paymentActions">
+          ${reviewed
+            ? '<p class="muted">This payment has already been reviewed.</p>'
+            : `
+              <button class="action success approve" type="button">Approve</button>
+              <button class="action danger reject" type="button">Reject</button>
+            `
+          }
+        </div>
+      </div>
+    `;
+  }));
+
+  if (thisLoad !== paymentLoadVersion) return;
+
+  /* Replace the complete list once, rather than appending cards repeatedly. */
+  box.innerHTML = cards.join("");
+
+  box.querySelectorAll("[data-payment-id]").forEach(card => {
+    const payment = payments.find(p =>
+      String(p.id) === card.dataset.paymentId
+    );
+
+    if (!payment) return;
+
+    const approveButton = card.querySelector(".approve");
+    const rejectButton = card.querySelector(".reject");
+
+    if (approveButton) {
+      approveButton.addEventListener("click",() => {
+        updatePayment(payment,"approved");
       });
     }
-  }
+
+    if (rejectButton) {
+      rejectButton.addEventListener("click",() => {
+        updatePayment(payment,"rejected");
+      });
+    }
+  });
 }
 
 /* PAYMENT APPROVAL AND LATEST STATUS SYNCHRONISATION */
@@ -748,10 +831,6 @@ async function updatePayment(payment,status) {
     return;
   }
 
-  /*
-    Synchronise the learner profile with the newest payment submission.
-    This prevents an older reviewed payment from overriding a newer one.
-  */
   const {data:latestPayment,error:latestError} = await supabase
     .from("payment_submissions")
     .select("status")
@@ -766,11 +845,7 @@ async function updatePayment(payment,status) {
     return;
   }
 
-  const latestStatus = String(latestPayment?.status || "Pending").toLowerCase();
-
-  const profileStatus =
-    latestStatus === "approved" ? "approved" :
-    latestStatus === "rejected" ? "rejected" : "pending";
+  const profileStatus = normaliseStatus(latestPayment?.status);
 
   const {error:profileError} = await supabase
     .from("profiles")
@@ -787,31 +862,90 @@ async function updatePayment(payment,status) {
   await refreshSession();
 }
 
-/* LEARNERS */
+/* LEARNERS: latest payment submission takes priority over old profile status. */
 async function loadLearners() {
   if (!isAdmin()) return;
 
-  const {data,error} = await supabase
+  const thisLoad = ++learnerLoadVersion;
+
+  const {data:learners,error} = await supabase
     .from("profiles")
     .select("id,full_name,username,grade,payment_status,role")
     .eq("role","learner")
     .order("full_name");
+
+  if (thisLoad !== learnerLoadVersion) return;
 
   if (error) {
     $("learnerList").textContent = "Could not load learners: " + error.message;
     return;
   }
 
-  $("learnerCount").textContent = data.length;
+  const {data:payments,paymentError} = await supabase
+    .from("payment_submissions")
+    .select("learner_id,status,created_at")
+    .order("created_at",{ascending:false});
 
-  $("learnerList").innerHTML = data.map(p => `
-    <div class="card">
-      <strong>${escapeHTML(p.full_name || p.username || "Learner")}</strong><br>
-      Grade ${escapeHTML(p.grade || "—")}<br>
-      Payment status:
-      <strong>${escapeHTML(p.payment_status || "pending")}</strong>
-    </div>
-  `).join("") || "<p>No learners found.</p>";
+  if (thisLoad !== learnerLoadVersion) return;
+
+  if (paymentError) {
+    $("learnerList").textContent =
+      "Could not check latest payment statuses: " + paymentError.message;
+    return;
+  }
+
+  /*
+    Because payments are ordered newest first, the first payment found
+    for each learner is that learner's latest submission.
+  */
+  const latestByLearner = new Map();
+
+  for (const payment of (payments || [])) {
+    if (!latestByLearner.has(payment.learner_id)) {
+      latestByLearner.set(
+        payment.learner_id,
+        normaliseStatus(payment.status)
+      );
+    }
+  }
+
+  $("learnerCount").textContent = learners.length;
+
+  $("learnerList").innerHTML = learners.map(p => {
+    const latestStatus = latestByLearner.get(p.id);
+    const effectiveStatus = latestStatus || normaliseStatus(p.payment_status);
+
+    return `
+      <div class="card">
+        <strong>${escapeHTML(p.full_name || p.username || "Learner")}</strong><br>
+        Grade ${escapeHTML(p.grade || "—")}<br>
+        Payment status:
+        <strong class="${effectiveStatus === "approved" ? "good" : effectiveStatus === "rejected" ? "bad" : ""}">
+          ${escapeHTML(effectiveStatus)}
+        </strong>
+      </div>
+    `;
+  }).join("") || "<p>No learners found.</p>";
+
+  /*
+    Save the latest status back into profiles so the database profile
+    does not keep showing an older pending status.
+  */
+  for (const p of learners) {
+    const latestStatus = latestByLearner.get(p.id);
+    if (!latestStatus) continue;
+
+    if (normaliseStatus(p.payment_status) !== latestStatus) {
+      const {error:updateError} = await supabase
+        .from("profiles")
+        .update({payment_status:latestStatus})
+        .eq("id",p.id);
+
+      if (updateError) {
+        console.error("Could not synchronise learner status:",p.id,updateError);
+      }
+    }
+  }
 }
 
 /* RESOURCE UPLOAD */
@@ -893,7 +1027,7 @@ async function loadResources() {
       <h3>${escapeHTML(item.title)}</h3>
       <p>${escapeHTML(item.description || "")}</p>
       <p>Grade ${escapeHTML(item.grade)} · ${escapeHTML(item.category || "")}</p>
-      <button class="action">Open resource</button>
+      <button class="action" type="button">Open resource</button>
     `;
 
     card.querySelector("button").addEventListener("click",async () => {
@@ -931,7 +1065,7 @@ async function loadAdminResources() {
     <div class="card">
       <strong>${escapeHTML(item.title)}</strong> —
       Grade ${escapeHTML(item.grade)}
-      <button class="action danger" data-id="${escapeHTML(item.id)}">Delete</button>
+      <button class="action danger" data-id="${escapeHTML(item.id)}" type="button">Delete</button>
     </div>
   `).join("") || "<p>No resources uploaded.</p>";
 
@@ -961,16 +1095,25 @@ async function loadAdminResources() {
   });
 }
 
-/* LIVE LESSONS: DATABASE COLUMNS ARE start_time AND end_time */
+/* LIVE LESSONS */
 $("liveLessonForm").addEventListener("submit",async event => {
   event.preventDefault();
   if (!isAdmin()) return;
 
-  const start = new Date($("lessonStart").value);
-  const end = new Date($("lessonEnd").value);
+  const startValue = $("lessonStart").value;
+  const endValue = $("lessonEnd").value;
 
-  if (isNaN(start.getTime()) || isNaN(end.getTime()) || !(end > start)) {
-    return showMessage("liveLessonAdminMsg","The end time must be after the start time.");
+  const start = new Date(startValue);
+  const end = new Date(endValue);
+
+  if (
+    !startValue ||
+    !endValue ||
+    Number.isNaN(start.getTime()) ||
+    Number.isNaN(end.getTime()) ||
+    !(end > start)
+  ) {
+    return showMessage("liveLessonAdminMsg","Please enter valid dates. The end time must be after the start time.");
   }
 
   const {error} = await supabase
@@ -1021,8 +1164,8 @@ async function loadLiveLessons() {
     <div class="card">
       <h3>${escapeHTML(lesson.title)}</h3>
       <p>${escapeHTML(lesson.subject)} · Grade ${escapeHTML(lesson.grade)}</p>
-      <p>Starts: ${lesson.start_time ? new Date(lesson.start_time).toLocaleString() : "—"}</p>
-      <p>Ends: ${lesson.end_time ? new Date(lesson.end_time).toLocaleString() : "—"}</p>
+      <p>Starts: ${formatDateTime(lesson.start_time)}</p>
+      <p>Ends: ${formatDateTime(lesson.end_time)}</p>
       <a href="${escapeHTML(lesson.meeting_url)}" target="_blank" rel="noopener noreferrer">Join live lesson</a>
     </div>
   `).join("") || "<p>No live lessons scheduled for your grade.</p>";
@@ -1045,9 +1188,9 @@ async function loadAdminLessons() {
     <div class="card">
       <strong>${escapeHTML(lesson.title)}</strong> —
       Grade ${escapeHTML(lesson.grade)}<br>
-      ${lesson.start_time ? new Date(lesson.start_time).toLocaleString() : "—"} to
-      ${lesson.end_time ? new Date(lesson.end_time).toLocaleString() : "—"}
-      <button class="action danger" data-id="${escapeHTML(lesson.id)}">Delete lesson</button>
+      ${formatDateTime(lesson.start_time)} to
+      ${formatDateTime(lesson.end_time)}
+      <button class="action danger" data-id="${escapeHTML(lesson.id)}" type="button">Delete lesson</button>
     </div>
   `).join("") || "<p>No scheduled lessons.</p>";
 
