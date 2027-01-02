@@ -375,6 +375,9 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://zoetesosslcnswgmaxxa.supabase.co";
 const SUPABASE_KEY = "sb_publishable_A5miVkoN-kYLleDUHqVTUw_iaOaY9Ge";
 
+/* CORRECT PAYMENT STORAGE BUCKET */
+const PAYMENT_BUCKET = "academy-payment-proofs";
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
@@ -621,7 +624,7 @@ $("paymentForm").addEventListener("submit",async event => {
   const path = `${currentUser.id}/${Date.now()}-${safeName}`;
 
   const {error:uploadError} = await supabase.storage
-    .from("payment-proofs")
+    .from(PAYMENT_BUCKET)
     .upload(path,file,{upsert:false});
 
   if (uploadError) {
@@ -708,7 +711,6 @@ async function loadAdminPayments() {
   const box = $("adminPaymentList");
   box.textContent = "Loading payment submissions...";
 
-  // FIX: Read actual database columns instead of requesting proof_url.
   const {data:payments,error} = await supabase
     .from("payment_submissions")
     .select("*")
@@ -746,23 +748,29 @@ async function loadAdminPayments() {
 
     const proofEl = card.querySelector(".proofLink");
 
-    // Correct database column: storage_path
+    /*
+      CORRECTED PAYMENT PROOF BUCKET.
+      Existing payment records use storage_path.
+    */
+
     if (!p.storage_path) {
       proofEl.textContent = "No payment proof storage path found.";
     } else {
       const {data:signed,error:signedError} = await supabase.storage
-        .from("payment-proofs")
-        .createSignedUrl(p.storage_path,300);
+        .from(PAYMENT_BUCKET)
+        .createSignedUrl(p.storage_path,3600);
 
       if (signedError) {
         proofEl.textContent = "Could not open proof: " + signedError.message;
-      } else {
+      } else if (signed?.signedUrl) {
         const link = document.createElement("a");
         link.href = signed.signedUrl;
         link.target = "_blank";
-        link.rel = "noopener";
+        link.rel = "noopener noreferrer";
         link.textContent = "View payment proof";
         proofEl.replaceChildren(link);
+      } else {
+        proofEl.textContent = "Payment proof URL was not returned.";
       }
     }
 
@@ -803,7 +811,6 @@ async function updatePayment(payment,status) {
     return;
   }
 
-  // Only approve learner access when payment is approved.
   const {error:profileError} = await supabase
     .from("profiles")
     .update({payment_status:status})
