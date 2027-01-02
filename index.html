@@ -386,6 +386,9 @@ let installPrompt = null;
 let paymentLoadVersion = 0;
 let learnerLoadVersion = 0;
 
+/* NEW: Prevent overlapping resource requests from displaying stale results. */
+let resourceLoadVersion = 0;
+
 const $ = id => document.getElementById(id);
 
 const showMessage = (id, message, good=false) => {
@@ -509,6 +512,9 @@ function updateAccountDisplay() {
     loadResources();
     loadLiveLessons();
   } else {
+    /* Invalidate any resource request still running after logout. */
+    resourceLoadVersion++;
+
     $("myPayments").innerHTML = "";
     $("resourceList").innerHTML = "";
     $("liveLessonContent").textContent = "Log in to view your live lessons.";
@@ -948,7 +954,6 @@ async function loadLearners() {
     return;
   }
 
-  /* FIXED: Supabase returns error, not paymentError. */
   const {data:payments,error:paymentError} = await supabase
     .from("payment_submissions")
     .select("learner_id,status,created_at")
@@ -1055,11 +1060,15 @@ $("uploadForm").addEventListener("submit",async event => {
   showMessage("uploadMsg","Resource uploaded successfully.",true);
 
   await loadAdminResources();
+  await loadResources();
 });
 
-/* LEARNER RESOURCES — CORRECTED */
+/* LEARNER RESOURCES — DUPLICATE DISPLAY FIX */
 async function loadResources() {
   if (!currentUser || !currentProfile) return;
+
+  /* Each request gets a unique number. Only the newest request may render. */
+  const thisLoad = ++resourceLoadVersion;
 
   const statusBox = $("resourceStatus");
   const listBox = $("resourceList");
@@ -1091,6 +1100,9 @@ async function loadResources() {
 
     if (error) throw error;
 
+    /* Ignore old requests that finished after a newer request started. */
+    if (thisLoad !== resourceLoadVersion) return;
+
     const resources = data || [];
 
     statusBox.textContent = isAdmin()
@@ -1103,51 +1115,68 @@ async function loadResources() {
       return;
     }
 
-    for (const item of resources) {
-      const card = document.createElement("div");
-      card.className = "card";
-
-      card.innerHTML = `
+    listBox.innerHTML = resources.map(item => `
+      <div class="card">
         <h3>${escapeHTML(item.title)}</h3>
         <p>${escapeHTML(item.description || "")}</p>
         <p>
           Grade ${escapeHTML(item.grade)}
           · ${escapeHTML(item.category || "Study material")}
         </p>
-        <button class="action" type="button">Open resource</button>
-      `;
+        <button class="action open-resource" type="button"
+          data-resource-id="${escapeHTML(item.id)}">
+          Open resource
+        </button>
+      </div>
+    `).join("");
 
-      card.querySelector("button").addEventListener("click",async () => {
+    listBox.querySelectorAll(".open-resource").forEach(button => {
+      button.addEventListener("click",async () => {
+        const item = resources.find(resource =>
+          String(resource.id) === button.dataset.resourceId
+        );
+
+        if (!item) return;
+
         if (!item.storage_path) {
           alert("This resource has no attached file.");
           return;
         }
 
-        const {data:signed,error:signedError} = await supabase.storage
-          .from(MATERIAL_BUCKET)
-          .createSignedUrl(item.storage_path,300);
+        button.disabled = true;
+        button.textContent = "Opening...";
 
-        if (signedError) {
-          alert("Unable to open resource: " + signedError.message);
-          return;
+        try {
+          const {data:signed,error:signedError} =
+            await supabase.storage
+              .from(MATERIAL_BUCKET)
+              .createSignedUrl(item.storage_path,300);
+
+          if (signedError) throw signedError;
+
+          if (!signed?.signedUrl) {
+            throw new Error("Resource link could not be created.");
+          }
+
+          window.open(
+            signed.signedUrl,
+            "_blank",
+            "noopener,noreferrer"
+          );
+
+        } catch (error) {
+          alert("Unable to open resource: " + error.message);
+
+        } finally {
+          button.disabled = false;
+          button.textContent = "Open resource";
         }
-
-        if (!signed?.signedUrl) {
-          alert("Resource link could not be created.");
-          return;
-        }
-
-        window.open(
-          signed.signedUrl,
-          "_blank",
-          "noopener,noreferrer"
-        );
       });
-
-      listBox.appendChild(card);
-    }
+    });
 
   } catch (error) {
+    if (thisLoad !== resourceLoadVersion) return;
+
     console.error("Study resources error:",error);
 
     statusBox.textContent =
